@@ -1,0 +1,176 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { WizardChrome } from "./WizardChrome";
+import {
+  INSTALLATION_AREAS, ROOF_MATERIALS, ROOF_CONDITIONS,
+  ROOF_ACCESS, ROOF_DIRECTIONS, SHADING_OPTIONS,
+} from "@/lib/audit-constants";
+import { toast } from "sonner";
+
+type F = {
+  proposed_installation_area: string;
+  proposed_inverter_battery_location: string;
+  roof_material: string;
+  roof_condition: string;
+  roof_direction: string;
+  roof_access_possible: string;
+  roof_access_notes: string;
+  usable_roof_area_sqm: number | null;
+  distance_panels_to_inverter_m: number | null;
+  distance_inverter_to_db_m: number | null;
+  shading_concerns: string[];
+  unsafe_roof_flag: boolean;
+  roof_follow_up_required: boolean;
+};
+
+const empty: F = {
+  proposed_installation_area: "", proposed_inverter_battery_location: "",
+  roof_material: "", roof_condition: "", roof_direction: "", roof_access_possible: "",
+  roof_access_notes: "", usable_roof_area_sqm: null,
+  distance_panels_to_inverter_m: null, distance_inverter_to_db_m: null,
+  shading_concerns: [], unsafe_roof_flag: false, roof_follow_up_required: false,
+};
+
+export function StepRoof({ auditId }: { auditId: string }) {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [f, setF] = useState<F>(empty);
+  const num = (s: string) => (s.trim() === "" ? null : Number(s));
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.from("roof_site_info").select("*").eq("audit_id", auditId).maybeSingle();
+      if (data) setF({
+        proposed_installation_area: data.proposed_installation_area ?? "",
+        proposed_inverter_battery_location: data.proposed_inverter_battery_location ?? "",
+        roof_material: data.roof_material ?? "",
+        roof_condition: data.roof_condition ?? "",
+        roof_direction: data.roof_direction ?? "",
+        roof_access_possible: data.roof_access_possible ?? "",
+        roof_access_notes: data.roof_access_notes ?? "",
+        usable_roof_area_sqm: data.usable_roof_area_sqm,
+        distance_panels_to_inverter_m: data.distance_panels_to_inverter_m,
+        distance_inverter_to_db_m: data.distance_inverter_to_db_m,
+        shading_concerns: data.shading_concerns ?? [],
+        unsafe_roof_flag: !!data.unsafe_roof_flag,
+        roof_follow_up_required: !!data.roof_follow_up_required,
+      });
+      setLoading(false);
+    })();
+  }, [auditId]);
+
+  const set = <K extends keyof F>(k: K, v: F[K]) => setF((p) => ({ ...p, [k]: v }));
+  const toggleShading = (val: string) => {
+    setF((p) => ({
+      ...p,
+      shading_concerns: p.shading_concerns.includes(val)
+        ? p.shading_concerns.filter((x) => x !== val)
+        : [...p.shading_concerns, val],
+    }));
+  };
+
+  async function save() {
+    setSaving(true);
+    const unsafe = f.roof_access_possible === "Not safe" || f.roof_condition === "Unsafe / do not climb";
+    const { error } = await supabase.from("roof_site_info").upsert({
+      audit_id: auditId, ...f, unsafe_roof_flag: unsafe,
+    }, { onConflict: "audit_id" });
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    navigate({ to: "/audit/$id/step/$step", params: { id: auditId, step: "6" } });
+  }
+
+  if (loading) return <WizardChrome auditId={auditId} stepNum={5}><p className="text-sm text-muted-foreground">Loading…</p></WizardChrome>;
+
+  return (
+    <WizardChrome auditId={auditId} stepNum={5} saving={saving} onNext={save}>
+      <section className="eb-card space-y-4">
+        <div>
+          <label className="eb-field-label">Proposed installation area</label>
+          <Select value={f.proposed_installation_area} onValueChange={(v) => set("proposed_installation_area", v)}>
+            <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+            <SelectContent>{INSTALLATION_AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div>
+          <label className="eb-field-label">Proposed inverter / battery location</label>
+          <Input value={f.proposed_inverter_battery_location} onChange={(e) => set("proposed_inverter_battery_location", e.target.value)} placeholder="e.g. inside store room" />
+        </div>
+      </section>
+
+      <section className="eb-card space-y-4">
+        <p className="text-sm font-medium">Roof details</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="eb-field-label">Material</label>
+            <Select value={f.roof_material} onValueChange={(v) => set("roof_material", v)}>
+              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>{ROOF_MATERIALS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="eb-field-label">Condition</label>
+            <Select value={f.roof_condition} onValueChange={(v) => set("roof_condition", v)}>
+              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>{ROOF_CONDITIONS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="eb-field-label">Direction (faces)</label>
+            <Select value={f.roof_direction} onValueChange={(v) => set("roof_direction", v)}>
+              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>{ROOF_DIRECTIONS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="eb-field-label">Can you safely access?</label>
+            <Select value={f.roof_access_possible} onValueChange={(v) => set("roof_access_possible", v)}>
+              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>{ROOF_ACCESS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div>
+          <label className="eb-field-label">Usable roof area (m²)</label>
+          <Input type="number" inputMode="decimal" value={f.usable_roof_area_sqm ?? ""} onChange={(e) => set("usable_roof_area_sqm", num(e.target.value))} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="eb-field-label">Panels → inverter (m)</label>
+            <Input type="number" inputMode="decimal" value={f.distance_panels_to_inverter_m ?? ""} onChange={(e) => set("distance_panels_to_inverter_m", num(e.target.value))} />
+          </div>
+          <div>
+            <label className="eb-field-label">Inverter → DB (m)</label>
+            <Input type="number" inputMode="decimal" value={f.distance_inverter_to_db_m ?? ""} onChange={(e) => set("distance_inverter_to_db_m", num(e.target.value))} />
+          </div>
+        </div>
+        <div>
+          <label className="eb-field-label">Access notes</label>
+          <Textarea rows={2} value={f.roof_access_notes} onChange={(e) => set("roof_access_notes", e.target.value)} />
+        </div>
+      </section>
+
+      <section className="eb-card space-y-3">
+        <p className="text-sm font-medium">Shading concerns</p>
+        <div className="grid grid-cols-2 gap-2">
+          {SHADING_OPTIONS.map((s) => (
+            <label key={s} className="flex items-center gap-2 text-sm">
+              <Checkbox checked={f.shading_concerns.includes(s)} onCheckedChange={() => toggleShading(s)} />
+              {s}
+            </label>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-sm pt-2 border-t border-border">
+          <Checkbox checked={f.roof_follow_up_required} onCheckedChange={(v) => set("roof_follow_up_required", !!v)} />
+          Needs follow-up roof visit
+        </label>
+      </section>
+    </WizardChrome>
+  );
+}
