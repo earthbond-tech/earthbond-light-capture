@@ -56,29 +56,30 @@ function StartScreen() {
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
+      let currentSession = data.session;
       const authCode = new URLSearchParams(window.location.search).get("code");
-      if (!data.session && authCode) {
+      if (!currentSession && authCode) {
         await supabase.auth.exchangeCodeForSession(authCode);
         window.history.replaceState({}, "", window.location.pathname);
         const refreshed = await supabase.auth.getSession();
-        data.session = refreshed.data.session;
+        currentSession = refreshed.data.session;
       }
 
-      setSession(data.session);
-      const md = data.session?.user.user_metadata || {};
+      setSession(currentSession);
+      const md = currentSession?.user.user_metadata || {};
       if (md.full_name) setName(md.full_name);
       if (md.phone) setPhone(md.phone);
-      if (data.session?.user.email) setEmail(data.session.user.email);
+      if (currentSession?.user.email) setEmail(currentSession.user.email);
       if (md.company) setCompany(md.company);
 
-      if (data.session && localStorage.getItem("eb_start_after_login") === "1") {
+      if (currentSession && localStorage.getItem("eb_start_after_login") === "1") {
         localStorage.removeItem("eb_start_after_login");
         const pending = localStorage.getItem("eb_pending_profile");
         const profile = pending ? JSON.parse(pending) : {};
         localStorage.removeItem("eb_pending_profile");
         setBusy(true);
         try {
-          const auditId = await createAuditForSession(data.session, profile);
+          const auditId = await createAuditForSession(currentSession, profile);
           navigate({ to: "/audit/$id/step/$step", params: { id: auditId, step: "1" } });
         } catch (e: any) {
           toast.error(e.message ?? "Could not start audit");
