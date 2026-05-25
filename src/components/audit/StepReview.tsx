@@ -12,6 +12,19 @@ import {
 import { toast } from "sonner";
 import { CheckCircle2, AlertTriangle, Pencil } from "lucide-react";
 
+async function downloadAuditCsv(fetchCsv: (args: { data: { auditId: string } }) => Promise<{ filename: string; csv: string }>, auditId: string) {
+  const { filename, csv } = await fetchCsv({ data: { auditId } });
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 type Audit = {
   client_name: string | null; business_type: string | null;
   site_contact_name: string | null; site_contact_phone: string | null; site_contact_role: string | null;
