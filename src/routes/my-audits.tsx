@@ -80,9 +80,20 @@ function MyAudits() {
                   {a.audit_reference || "Draft"} · {new Date(a.created_at).toLocaleDateString()}
                 </p>
               </div>
-              <span className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground capitalize">
-                {a.audit_status.replace(/_/g, " ")}
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground capitalize">
+                  {a.audit_status.replace(/_/g, " ")}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => handleDownload(e, a.id)}
+                  disabled={downloadingId === a.id}
+                  aria-label="Download CSV"
+                  className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
+                >
+                  <Download className="size-4" />
+                </button>
+              </div>
             </div>
           </Link>
         ))}
