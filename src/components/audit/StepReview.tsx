@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { submitAuditForCurrentUser } from "@/lib/audit.functions";
 import { WizardChrome } from "./WizardChrome";
 import { toast } from "sonner";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
@@ -20,6 +22,7 @@ interface Summary {
 
 export function StepReview({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
+  const submitAudit = useServerFn(submitAuditForCurrentUser);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [s, setS] = useState<Summary>({});
@@ -57,14 +60,15 @@ export function StepReview({ auditId }: { auditId: string }) {
       return;
     }
     setSubmitting(true);
-    const { error } = await supabase.from("audits").update({
-      audit_status: "submitted",
-      submitted_at: new Date().toISOString(),
-    }).eq("id", auditId);
-    setSubmitting(false);
-    if (error) return toast.error(error.message);
-    toast.success("Audit submitted");
-    navigate({ to: "/my-audits" });
+    try {
+      await submitAudit({ data: { auditId } });
+      toast.success("Audit submitted");
+      navigate({ to: "/my-audits" });
+    } catch (e: any) {
+      toast.error(e.message ?? "Could not submit audit");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (loading) return <WizardChrome auditId={auditId} stepNum={8}><p className="text-sm text-muted-foreground">Loading…</p></WizardChrome>;
