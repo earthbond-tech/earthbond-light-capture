@@ -1,6 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { magicLinkSupabase } from "@/lib/auth-client";
+import { createAuditForCurrentUser } from "@/lib/audit.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sun, ArrowRight, ClipboardList, History } from "lucide-react";
@@ -25,6 +28,7 @@ export const Route = createFileRoute("/")({
 
 function StartScreen() {
   const navigate = useNavigate();
+  const createAudit = useServerFn(createAuditForCurrentUser);
   const [session, setSession] = useState<any>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -33,36 +37,17 @@ function StartScreen() {
   const [busy, setBusy] = useState(false);
 
   async function createAuditForSession(currentSession: any, profile: PendingProfile) {
-    await supabase.from("electricians").upsert(
-      {
-        user_id: currentSession.user.id,
-        full_name:
-          profile.name || currentSession.user.user_metadata?.full_name || currentSession.user.email!,
-        phone: profile.phone || currentSession.user.user_metadata?.phone || null,
-        email: currentSession.user.email!,
-        company: profile.company || currentSession.user.user_metadata?.company || null,
-      },
-      { onConflict: "user_id" },
-    );
-
-    const { data, error } = await supabase
-      .from("audits")
-      .insert({ user_id: currentSession.user.id })
-      .select("id")
-      .single();
-    if (error) throw error;
-    return data.id as string;
+    const result = await createAudit({ data: { profile } });
+    return result.auditId;
   }
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       let currentSession = data.session;
-      const authCode = new URLSearchParams(window.location.search).get("code");
-      if (!currentSession && authCode) {
-        await supabase.auth.exchangeCodeForSession(authCode);
+      if (window.location.hash.includes("access_token=")) {
+        const refreshed = await magicLinkSupabase.auth.getSession();
+        currentSession = refreshed.data.session ?? currentSession;
         window.history.replaceState({}, "", window.location.pathname);
-        const refreshed = await supabase.auth.getSession();
-        currentSession = refreshed.data.session;
       }
 
       setSession(currentSession);
@@ -104,7 +89,7 @@ function StartScreen() {
           JSON.stringify({ name, phone, email, company }),
         );
         localStorage.setItem("eb_start_after_login", "1");
-        const { error } = await supabase.auth.signInWithOtp({
+        const { error } = await magicLinkSupabase.auth.signInWithOtp({
           email,
           options: {
             emailRedirectTo: window.location.origin + "/",
