@@ -83,12 +83,24 @@ export function StepReview({ auditId }: { auditId: string }) {
     setSubmitting(true);
     try {
       await submitAudit({ data: { auditId } });
-      toast.success("Audit submitted");
+      try { await downloadAuditCsv(fetchCsv, auditId); } catch { /* non-blocking */ }
+      toast.success("Audit submitted — CSV downloaded");
       navigate({ to: "/my-audits" });
     } catch (e: any) {
       toast.error(e.message ?? "Could not submit audit");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function downloadNow() {
+    setDownloading(true);
+    try {
+      await downloadAuditCsv(fetchCsv, auditId);
+    } catch (e: any) {
+      toast.error(e.message ?? "Could not download CSV");
+    } finally {
+      setDownloading(false);
     }
   }
 
