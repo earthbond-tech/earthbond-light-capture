@@ -1,0 +1,72 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+
+export const Route = createFileRoute("/my-audits")({
+  head: () => ({ meta: [{ title: "My Audits — Earthbond" }] }),
+  component: MyAudits,
+});
+
+function MyAudits() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [audits, setAudits] = useState<any[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      const { data: s } = await supabase.auth.getSession();
+      if (!s.session) {
+        navigate({ to: "/login", search: {} });
+        return;
+      }
+      const { data } = await supabase
+        .from("audits")
+        .select("id, audit_reference, client_name, audit_status, created_at, submitted_at")
+        .order("created_at", { ascending: false });
+      setAudits(data ?? []);
+      setLoading(false);
+    })();
+  }, [navigate]);
+
+  return (
+    <div className="eb-shell px-5 py-6">
+      <Link to="/" className="inline-flex items-center text-sm text-muted-foreground">
+        <ArrowLeft className="size-4 mr-1" /> Back
+      </Link>
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight">My Audits</h1>
+
+      <div className="mt-4 space-y-2">
+        {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
+        {!loading && audits.length === 0 && (
+          <div className="eb-card text-sm text-muted-foreground">No audits yet.</div>
+        )}
+        {audits.map((a) => (
+          <Link
+            key={a.id}
+            to="/audit/$id/step/$step"
+            params={{ id: a.id, step: "1" }}
+            className="block eb-card hover:border-primary/40 transition-colors"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="font-medium">{a.client_name || "Untitled audit"}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {a.audit_reference || "Draft"} · {new Date(a.created_at).toLocaleDateString()}
+                </p>
+              </div>
+              <span className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground capitalize">
+                {a.audit_status.replace(/_/g, " ")}
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      <Button variant="outline" className="mt-6 w-full" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}>
+        Sign out
+      </Button>
+    </div>
+  );
+}
