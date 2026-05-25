@@ -39,20 +39,26 @@ function StartScreen() {
   }, []);
 
   async function startNewAudit() {
-    if (!name || !phone || !email) {
-      toast.error("Name, phone and email are required");
+    if (!email) {
+      toast.error("Email is required so we can send your sign-in link");
       return;
     }
     setBusy(true);
     try {
       if (!session) {
-        // Send magic link and stash details locally to use after signin
-        localStorage.setItem("eb_pending_profile", JSON.stringify({ name, phone, email, company }));
+        localStorage.setItem(
+          "eb_pending_profile",
+          JSON.stringify({ name, phone, email, company }),
+        );
         const { error } = await supabase.auth.signInWithOtp({
           email,
           options: {
             emailRedirectTo: window.location.origin + "/",
-            data: { full_name: name, phone, company },
+            data: {
+              full_name: name || null,
+              phone: phone || null,
+              company: company || null,
+            },
           },
         });
         if (error) throw error;
@@ -60,10 +66,17 @@ function StartScreen() {
         navigate({ to: "/login", search: { email } });
         return;
       }
-      // already signed in — make sure electrician profile is up to date
-      await supabase.from("electricians").upsert({
-        user_id: session.user.id, full_name: name, phone, email, company: company || null,
-      }, { onConflict: "user_id" });
+      await supabase.from("electricians").upsert(
+        {
+          user_id: session.user.id,
+          full_name:
+            name || session.user.user_metadata?.full_name || session.user.email!,
+          phone: phone || null,
+          email: session.user.email!,
+          company: company || null,
+        },
+        { onConflict: "user_id" },
+      );
 
       const { data, error } = await supabase
         .from("audits")
@@ -99,17 +112,17 @@ function StartScreen() {
             location, generator, NEPA, roof, appliances and required photos.
           </p>
           <div>
-            <label className="eb-field-label eb-required">Full name</label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Tunde Adeyemi" />
+            <label className="eb-field-label eb-required">Email</label>
+            <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" inputMode="email" />
+            <p className="eb-field-hint">We'll send you a one-tap sign-in link — no password needed.</p>
           </div>
           <div>
-            <label className="eb-field-label eb-required">Phone number</label>
+            <label className="eb-field-label">Phone number</label>
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0803..." inputMode="tel" />
           </div>
           <div>
-            <label className="eb-field-label eb-required">Email</label>
-            <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" inputMode="email" />
-            <p className="eb-field-hint">Used for sign-in, drafts and your audit history.</p>
+            <label className="eb-field-label">Full name</label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Optional" />
           </div>
           <div>
             <label className="eb-field-label">Company / EPC partner</label>
