@@ -152,7 +152,7 @@ export function StepGenerator({ auditId }: { auditId: string }) {
             <p className="text-sm font-medium">Fuel & spend</p>
             <div className="grid grid-cols-[1fr_130px] gap-3">
               <div>
-                <label className="eb-field-label">Fuel quantity</label>
+                <label className="eb-field-label">Fuel liters</label>
                 <Input type="number" inputMode="decimal" placeholder="litres" value={f.fuel_usage_quantity ?? ""} onChange={(e) => set("fuel_usage_quantity", num(e.target.value))} />
               </div>
               <div>
