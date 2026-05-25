@@ -14,8 +14,29 @@ export const Route = createFileRoute("/my-audits")({
 
 function MyAudits() {
   const navigate = useNavigate();
+  const fetchCsv = useServerFn(getAuditCsv);
   const [loading, setLoading] = useState(true);
   const [audits, setAudits] = useState<any[]>([]);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  async function handleDownload(e: React.MouseEvent, auditId: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    setDownloadingId(auditId);
+    try {
+      const { filename, csv } = await fetchCsv({ data: { auditId } });
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = filename;
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err: any) {
+      toast.error(err.message ?? "Could not download CSV");
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   useEffect(() => {
     (async () => {
