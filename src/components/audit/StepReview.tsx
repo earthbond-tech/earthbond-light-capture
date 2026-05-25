@@ -2,13 +2,28 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { submitAuditForCurrentUser } from "@/lib/audit.functions";
+import { submitAuditForCurrentUser, getAuditCsv } from "@/lib/audit.functions";
+import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
 import { WizardChrome } from "./WizardChrome";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
 import { toast } from "sonner";
 import { CheckCircle2, AlertTriangle, Pencil } from "lucide-react";
+
+async function downloadAuditCsv(fetchCsv: (args: { data: { auditId: string } }) => Promise<{ filename: string; csv: string }>, auditId: string) {
+  const { filename, csv } = await fetchCsv({ data: { auditId } });
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 type Audit = {
   client_name: string | null; business_type: string | null;
@@ -31,6 +46,8 @@ type Media = { id: string; media_category: string; media_type: string };
 export function StepReview({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
   const submitAudit = useServerFn(submitAuditForCurrentUser);
+  const fetchCsv = useServerFn(getAuditCsv);
+  const [downloading, setDownloading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [audit, setAudit] = useState<Audit | null>(null);
@@ -66,12 +83,24 @@ export function StepReview({ auditId }: { auditId: string }) {
     setSubmitting(true);
     try {
       await submitAudit({ data: { auditId } });
-      toast.success("Audit submitted");
+      try { await downloadAuditCsv(fetchCsv, auditId); } catch { /* non-blocking */ }
+      toast.success("Audit submitted — CSV downloaded");
       navigate({ to: "/my-audits" });
     } catch (e: any) {
       toast.error(e.message ?? "Could not submit audit");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function downloadNow() {
+    setDownloading(true);
+    try {
+      await downloadAuditCsv(fetchCsv, auditId);
+    } catch (e: any) {
+      toast.error(e.message ?? "Could not download CSV");
+    } finally {
+      setDownloading(false);
     }
   }
 
@@ -159,9 +188,15 @@ export function StepReview({ auditId }: { auditId: string }) {
 
   return (
     <WizardChrome auditId={auditId} stepNum={8} saving={submitting} onNext={submit} nextLabel="Submit audit">
-      <div className="eb-card space-y-1">
-        <p className="text-sm font-medium">Review before submitting</p>
-        <p className="text-xs text-muted-foreground">Tap any section to see what was captured. Use the pencil icon to jump back and edit.</p>
+      <div className="eb-card space-y-3">
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Review before submitting</p>
+          <p className="text-xs text-muted-foreground">Tap any section to see what was captured. Use the pencil icon to jump back and edit. A CSV will download automatically when you submit.</p>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={downloadNow} disabled={downloading} className="gap-2">
+          <Download className="size-4" />
+          {downloading ? "Preparing CSV…" : "Download CSV now"}
+        </Button>
       </div>
 
       <Accordion type="multiple" className="space-y-2">

@@ -1,8 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
+import { getAuditCsv } from "@/lib/audit.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/my-audits")({
   head: () => ({ meta: [{ title: "My Audits — Earthbond" }] }),
@@ -11,8 +14,29 @@ export const Route = createFileRoute("/my-audits")({
 
 function MyAudits() {
   const navigate = useNavigate();
+  const fetchCsv = useServerFn(getAuditCsv);
   const [loading, setLoading] = useState(true);
   const [audits, setAudits] = useState<any[]>([]);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  async function handleDownload(e: React.MouseEvent, auditId: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    setDownloadingId(auditId);
+    try {
+      const { filename, csv } = await fetchCsv({ data: { auditId } });
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = filename;
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err: any) {
+      toast.error(err.message ?? "Could not download CSV");
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   useEffect(() => {
     (async () => {
@@ -56,9 +80,20 @@ function MyAudits() {
                   {a.audit_reference || "Draft"} · {new Date(a.created_at).toLocaleDateString()}
                 </p>
               </div>
-              <span className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground capitalize">
-                {a.audit_status.replace(/_/g, " ")}
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground capitalize">
+                  {a.audit_status.replace(/_/g, " ")}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => handleDownload(e, a.id)}
+                  disabled={downloadingId === a.id}
+                  aria-label="Download CSV"
+                  className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
+                >
+                  <Download className="size-4" />
+                </button>
+              </div>
             </div>
           </Link>
         ))}
