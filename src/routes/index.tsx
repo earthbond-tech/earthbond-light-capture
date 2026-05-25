@@ -6,6 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Sun, ArrowRight, ClipboardList, History } from "lucide-react";
 import { toast } from "sonner";
 
+type PendingProfile = {
+  name?: string;
+  phone?: string;
+  email?: string;
+  company?: string;
+};
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -25,18 +32,55 @@ function StartScreen() {
   const [company, setCompany] = useState("");
   const [busy, setBusy] = useState(false);
 
+  async function createAuditForSession(currentSession: any, profile: PendingProfile) {
+    await supabase.from("electricians").upsert(
+      {
+        user_id: currentSession.user.id,
+        full_name:
+          profile.name || currentSession.user.user_metadata?.full_name || currentSession.user.email!,
+        phone: profile.phone || currentSession.user.user_metadata?.phone || null,
+        email: currentSession.user.email!,
+        company: profile.company || currentSession.user.user_metadata?.company || null,
+      },
+      { onConflict: "user_id" },
+    );
+
+    const { data, error } = await supabase
+      .from("audits")
+      .insert({ user_id: currentSession.user.id })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id as string;
+  }
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
       const md = data.session?.user.user_metadata || {};
       if (md.full_name) setName(md.full_name);
       if (md.phone) setPhone(md.phone);
       if (data.session?.user.email) setEmail(data.session.user.email);
       if (md.company) setCompany(md.company);
+
+      if (data.session && localStorage.getItem("eb_start_after_login") === "1") {
+        localStorage.removeItem("eb_start_after_login");
+        const pending = localStorage.getItem("eb_pending_profile");
+        const profile = pending ? JSON.parse(pending) : {};
+        localStorage.removeItem("eb_pending_profile");
+        setBusy(true);
+        try {
+          const auditId = await createAuditForSession(data.session, profile);
+          navigate({ to: "/audit/$id/step/$step", params: { id: auditId, step: "1" } });
+        } catch (e: any) {
+          toast.error(e.message ?? "Could not start audit");
+          setBusy(false);
+        }
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, [navigate]);
 
   async function startNewAudit() {
     if (!email) {
@@ -50,6 +94,7 @@ function StartScreen() {
           "eb_pending_profile",
           JSON.stringify({ name, phone, email, company }),
         );
+        localStorage.setItem("eb_start_after_login", "1");
         const { error } = await supabase.auth.signInWithOtp({
           email,
           options: {
@@ -66,25 +111,8 @@ function StartScreen() {
         navigate({ to: "/login", search: { email } });
         return;
       }
-      await supabase.from("electricians").upsert(
-        {
-          user_id: session.user.id,
-          full_name:
-            name || session.user.user_metadata?.full_name || session.user.email!,
-          phone: phone || null,
-          email: session.user.email!,
-          company: company || null,
-        },
-        { onConflict: "user_id" },
-      );
-
-      const { data, error } = await supabase
-        .from("audits")
-        .insert({ user_id: session.user.id })
-        .select("id")
-        .single();
-      if (error) throw error;
-      navigate({ to: "/audit/$id/step/$step", params: { id: data.id, step: "1" } });
+      const auditId = await createAuditForSession(session, { name, phone, email, company });
+      navigate({ to: "/audit/$id/step/$step", params: { id: auditId, step: "1" } });
     } catch (e: any) {
       toast.error(e.message ?? "Could not start audit");
     } finally {
