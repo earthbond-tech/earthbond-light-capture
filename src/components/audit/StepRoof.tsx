@@ -71,7 +71,11 @@ export function StepRoof({ auditId }: { auditId: string }) {
       const { data } = await supabase.from("roof_site_info").select("*").eq("audit_id", auditId).maybeSingle();
       if (data) setF({
         proposed_installation_area: data.proposed_installation_area ?? "",
+        proposed_installation_areas: (data as any).proposed_installation_areas ?? [],
         proposed_inverter_battery_location: data.proposed_inverter_battery_location ?? "",
+        car_park_details: ((data as any).car_park_details as AreaDetails) ?? emptyAreaDetails,
+        ground_mount_details: ((data as any).ground_mount_details as AreaDetails) ?? emptyAreaDetails,
+        installation_area_distances: ((data as any).installation_area_distances as Record<string, number | null>) ?? {},
         roof_material: data.roof_material ?? "",
         roof_condition: data.roof_condition ?? "",
         roof_direction: data.roof_direction ?? "",
