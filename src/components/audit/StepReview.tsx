@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { submitAuditForCurrentUser } from "@/lib/audit.functions";
+import { submitAuditForCurrentUser, getAuditCsv } from "@/lib/audit.functions";
+import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
 import { WizardChrome } from "./WizardChrome";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
