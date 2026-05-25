@@ -1,8 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
+import { getAuditCsv } from "@/lib/audit.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/my-audits")({
   head: () => ({ meta: [{ title: "My Audits — Earthbond" }] }),
