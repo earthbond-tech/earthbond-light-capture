@@ -18,7 +18,7 @@ export const GENERATOR_TYPES = ["Diesel","Petrol","Gas","Hybrid","Not sure"];
 export const GENERATOR_SIZE_UNITS = ["kVA","kW","Not sure"];
 export const FUEL_PERIODS = ["Per day","Per week","Per month","Not sure"];
 export const GENERATOR_CONDITIONS = ["New","Good","Fair","Poor","Not sure"];
-export const GENERATOR_LOCATIONS = ["Indoor","Outdoor","Generator house","Rooftop","Other"];
+export const GENERATOR_LOCATIONS = ["Uncovered Outdoor","Covered / Generator House"];
 
 export const GRID_RELIABILITY = ["Reliable","Somewhat reliable","Unreliable","Rarely available","Not sure"];
 export const METER_TYPES = ["Prepaid","Postpaid","No meter","Not sure"];
