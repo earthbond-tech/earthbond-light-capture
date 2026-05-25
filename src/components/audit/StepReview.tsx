@@ -188,9 +188,15 @@ export function StepReview({ auditId }: { auditId: string }) {
 
   return (
     <WizardChrome auditId={auditId} stepNum={8} saving={submitting} onNext={submit} nextLabel="Submit audit">
-      <div className="eb-card space-y-1">
-        <p className="text-sm font-medium">Review before submitting</p>
-        <p className="text-xs text-muted-foreground">Tap any section to see what was captured. Use the pencil icon to jump back and edit.</p>
+      <div className="eb-card space-y-3">
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Review before submitting</p>
+          <p className="text-xs text-muted-foreground">Tap any section to see what was captured. Use the pencil icon to jump back and edit. A CSV will download automatically when you submit.</p>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={downloadNow} disabled={downloading} className="gap-2">
+          <Download className="size-4" />
+          {downloading ? "Preparing CSV…" : "Download CSV now"}
+        </Button>
       </div>
 
       <Accordion type="multiple" className="space-y-2">
