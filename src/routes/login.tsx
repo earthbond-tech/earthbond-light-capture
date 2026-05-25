@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { magicLinkSupabase } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -36,7 +37,7 @@ function Login() {
     if (!email) return;
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({
+      const { error } = await magicLinkSupabase.auth.signInWithOtp({
         email,
         options: { emailRedirectTo: window.location.origin + "/" },
       });

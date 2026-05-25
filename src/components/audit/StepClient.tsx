@@ -71,7 +71,7 @@ export function StepClient({ auditId }: { auditId: string }) {
       </section>
 
       <section className="eb-card space-y-4">
-        <p className="text-sm font-medium">Site contact (person at the site today)</p>
+        <p className="text-sm font-medium">Client Rep (point of contact at the site)</p>
         <div>
           <label className="eb-field-label">Contact name</label>
           <Input value={f.site_contact_name} onChange={(e) => update("site_contact_name", e.target.value)} />

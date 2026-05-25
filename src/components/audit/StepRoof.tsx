@@ -12,9 +12,31 @@ import {
 } from "@/lib/audit-constants";
 import { toast } from "sonner";
 
+type AreaDetails = {
+  usable_area_sqm: number | null;
+  position_relative_to_building: string;
+  distance_to_inverter_m: number | null;
+  typical_cars_parked?: number | null;
+  shading_affected?: string;
+  notes: string;
+};
+
+const emptyAreaDetails: AreaDetails = {
+  usable_area_sqm: null,
+  position_relative_to_building: "",
+  distance_to_inverter_m: null,
+  typical_cars_parked: null,
+  shading_affected: "",
+  notes: "",
+};
+
 type F = {
   proposed_installation_area: string;
+  proposed_installation_areas: string[];
   proposed_inverter_battery_location: string;
+  car_park_details: AreaDetails;
+  ground_mount_details: AreaDetails;
+  installation_area_distances: Record<string, number | null>;
   roof_material: string;
   roof_condition: string;
   roof_direction: string;
@@ -29,7 +51,8 @@ type F = {
 };
 
 const empty: F = {
-  proposed_installation_area: "", proposed_inverter_battery_location: "",
+  proposed_installation_area: "", proposed_installation_areas: [], proposed_inverter_battery_location: "",
+  car_park_details: emptyAreaDetails, ground_mount_details: emptyAreaDetails, installation_area_distances: {},
   roof_material: "", roof_condition: "", roof_direction: "", roof_access_possible: "",
   roof_access_notes: "", usable_roof_area_sqm: null,
   distance_panels_to_inverter_m: null, distance_inverter_to_db_m: null,

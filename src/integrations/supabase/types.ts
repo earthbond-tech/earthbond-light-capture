@@ -462,11 +462,15 @@ export type Database = {
       roof_site_info: {
         Row: {
           audit_id: string
+          car_park_details: Json
           created_at: string
           distance_inverter_to_db_m: number | null
           distance_panels_to_inverter_m: number | null
+          ground_mount_details: Json
           id: string
+          installation_area_distances: Json
           proposed_installation_area: string | null
+          proposed_installation_areas: string[]
           proposed_inverter_battery_location: string | null
           roof_access_notes: string | null
           roof_access_possible: string | null
@@ -482,11 +486,15 @@ export type Database = {
         }
         Insert: {
           audit_id: string
+          car_park_details?: Json
           created_at?: string
           distance_inverter_to_db_m?: number | null
           distance_panels_to_inverter_m?: number | null
+          ground_mount_details?: Json
           id?: string
+          installation_area_distances?: Json
           proposed_installation_area?: string | null
+          proposed_installation_areas?: string[]
           proposed_inverter_battery_location?: string | null
           roof_access_notes?: string | null
           roof_access_possible?: string | null
@@ -502,11 +510,15 @@ export type Database = {
         }
         Update: {
           audit_id?: string
+          car_park_details?: Json
           created_at?: string
           distance_inverter_to_db_m?: number | null
           distance_panels_to_inverter_m?: number | null
+          ground_mount_details?: Json
           id?: string
+          installation_area_distances?: Json
           proposed_installation_area?: string | null
+          proposed_installation_areas?: string[]
           proposed_inverter_battery_location?: string | null
           roof_access_notes?: string | null
           roof_access_possible?: string | null
