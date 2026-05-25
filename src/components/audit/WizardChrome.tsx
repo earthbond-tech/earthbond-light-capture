@@ -7,7 +7,7 @@ interface Props {
   auditId: string;
   stepNum: number;
   saving?: boolean;
-  onNext?: () => void | Promise<void>;
+  onNext?: () => void | Promise<unknown>;
   nextLabel?: string;
   nextDisabled?: boolean;
   children: React.ReactNode;
