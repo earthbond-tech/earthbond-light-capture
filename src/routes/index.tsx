@@ -56,6 +56,14 @@ function StartScreen() {
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
+      const authCode = new URLSearchParams(window.location.search).get("code");
+      if (!data.session && authCode) {
+        await supabase.auth.exchangeCodeForSession(authCode);
+        window.history.replaceState({}, "", window.location.pathname);
+        const refreshed = await supabase.auth.getSession();
+        data.session = refreshed.data.session;
+      }
+
       setSession(data.session);
       const md = data.session?.user.user_metadata || {};
       if (md.full_name) setName(md.full_name);
