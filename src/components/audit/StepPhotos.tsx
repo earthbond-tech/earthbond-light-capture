@@ -143,7 +143,7 @@ export function StepPhotos({ auditId }: { auditId: string }) {
             )}
 
             <input
-              ref={(el) => (inputs.current[cat.key] = el)}
+              ref={(el) => { inputs.current[cat.key] = el; }}
               type="file"
               accept="image/*,video/*"
               capture="environment"
