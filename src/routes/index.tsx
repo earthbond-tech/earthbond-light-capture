@@ -112,17 +112,17 @@ function StartScreen() {
             location, generator, NEPA, roof, appliances and required photos.
           </p>
           <div>
-            <label className="eb-field-label eb-required">Full name</label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Tunde Adeyemi" />
+            <label className="eb-field-label eb-required">Email</label>
+            <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" inputMode="email" />
+            <p className="eb-field-hint">We'll send you a one-tap sign-in link — no password needed.</p>
           </div>
           <div>
-            <label className="eb-field-label eb-required">Phone number</label>
+            <label className="eb-field-label">Phone number</label>
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0803..." inputMode="tel" />
           </div>
           <div>
-            <label className="eb-field-label eb-required">Email</label>
-            <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" inputMode="email" />
-            <p className="eb-field-hint">Used for sign-in, drafts and your audit history.</p>
+            <label className="eb-field-label">Full name</label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Optional" />
           </div>
           <div>
             <label className="eb-field-label">Company / EPC partner</label>
