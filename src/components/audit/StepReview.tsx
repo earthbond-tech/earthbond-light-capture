@@ -46,6 +46,8 @@ type Media = { id: string; media_category: string; media_type: string };
 export function StepReview({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
   const submitAudit = useServerFn(submitAuditForCurrentUser);
+  const fetchCsv = useServerFn(getAuditCsv);
+  const [downloading, setDownloading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [audit, setAudit] = useState<Audit | null>(null);
