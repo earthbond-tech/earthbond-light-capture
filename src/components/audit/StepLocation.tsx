@@ -9,6 +9,8 @@ import { WizardChrome } from "./WizardChrome";
 import { NIGERIAN_STATES, GPS_MISSING_REASONS } from "@/lib/audit-constants";
 import { Loader2, MapPin, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAutosave, pickHydration, clearLocal } from "@/lib/draft-buffer";
+
 
 export function StepLocation({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
@@ -23,11 +25,35 @@ export function StepLocation({ auditId }: { auditId: string }) {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("audits").select("site_address,area_city,state,landmark,gps_latitude,gps_longitude,gps_captured,gps_missing_reason").eq("id", auditId).maybeSingle();
-      if (data) setF((p) => ({ ...p, ...data, gps_missing_reason: data.gps_missing_reason ?? "", site_address: data.site_address ?? "", area_city: data.area_city ?? "", state: data.state ?? "", landmark: data.landmark ?? "" }));
+      const { data } = await supabase.from("audits").select("site_address,area_city,state,landmark,gps_latitude,gps_longitude,gps_captured,gps_missing_reason,updated_at").eq("id", auditId).maybeSingle();
+      const serverValue = {
+        site_address: data?.site_address ?? "",
+        area_city: data?.area_city ?? "",
+        state: data?.state ?? "",
+        landmark: data?.landmark ?? "",
+        gps_latitude: data?.gps_latitude ?? null,
+        gps_longitude: data?.gps_longitude ?? null,
+        gps_captured: !!data?.gps_captured,
+        gps_missing_reason: data?.gps_missing_reason ?? "",
+      };
+      const { value, restored } = pickHydration(auditId, "location", serverValue, (data as any)?.updated_at);
+      setF(value);
+      if (restored) toast.message("Restored unsaved changes from this device");
       setLoading(false);
     })();
   }, [auditId]);
+
+  const { status } = useAutosave({
+    auditId, stepKey: "location", value: f, enabled: !loading,
+    save: async (v) => {
+      const { error } = await supabase.from("audits").update({
+        ...v,
+        gps_captured_at: v.gps_captured ? new Date().toISOString() : null,
+      }).eq("id", auditId);
+      if (error) throw error;
+    },
+  });
+
 
   function captureGPS() {
     if (!navigator.geolocation) {
@@ -71,13 +97,15 @@ export function StepLocation({ auditId }: { auditId: string }) {
     }).eq("id", auditId);
     setSaving(false);
     if (error) return toast.error(error.message);
+    clearLocal(auditId, "location");
     navigate({ to: "/audit/$id/step/$step", params: { id: auditId, step: "3" } });
   }
 
   if (loading) return <WizardChrome auditId={auditId} stepNum={2}><p className="text-sm text-muted-foreground">Loading…</p></WizardChrome>;
 
   return (
-    <WizardChrome auditId={auditId} stepNum={2} saving={saving} onNext={save}>
+    <WizardChrome auditId={auditId} stepNum={2} saving={saving} onNext={save} saveStatus={status}>
+
       <section className="eb-card space-y-4">
         <div>
           <label className="eb-field-label eb-required">Site address</label>

@@ -11,6 +11,8 @@ import {
 } from "@/lib/audit-constants";
 import { generatorKwEstimate } from "@/lib/audit-calculations";
 import { toast } from "sonner";
+import { useAutosave, pickHydration, clearLocal } from "@/lib/draft-buffer";
+
 
 type F = {
   has_generator: string;
@@ -46,28 +48,44 @@ export function StepGenerator({ auditId }: { auditId: string }) {
   useEffect(() => {
     (async () => {
       const { data } = await supabase.from("generator_info").select("*").eq("audit_id", auditId).maybeSingle();
-      if (data) {
-        setF({
-          has_generator: data.has_generator ?? "",
-          generator_type: data.generator_type ?? "",
-          generator_size: data.generator_size,
-          generator_size_unit: data.generator_size_unit ?? "",
-          generator_runtime_hours_per_day: data.generator_runtime_hours_per_day,
-          fuel_usage_quantity: data.fuel_usage_quantity,
-          fuel_usage_period: data.fuel_usage_period ?? "",
-          current_fuel_price: data.current_fuel_price,
-          fuel_price_unknown: !!data.fuel_price_unknown,
-          monthly_generator_spend_ngn: data.monthly_generator_spend_ngn,
-          generator_spend_unknown: !!data.generator_spend_unknown,
-          generator_condition: data.generator_condition ?? "",
-          generator_location: data.generator_location ?? "",
-        });
-      }
+      const serverValue: F = data ? {
+        has_generator: data.has_generator ?? "",
+        generator_type: data.generator_type ?? "",
+        generator_size: data.generator_size,
+        generator_size_unit: data.generator_size_unit ?? "",
+        generator_runtime_hours_per_day: data.generator_runtime_hours_per_day,
+        fuel_usage_quantity: data.fuel_usage_quantity,
+        fuel_usage_period: data.fuel_usage_period ?? "",
+        current_fuel_price: data.current_fuel_price,
+        fuel_price_unknown: !!data.fuel_price_unknown,
+        monthly_generator_spend_ngn: data.monthly_generator_spend_ngn,
+        generator_spend_unknown: !!data.generator_spend_unknown,
+        generator_condition: data.generator_condition ?? "",
+        generator_location: data.generator_location ?? "",
+      } : empty;
+      const { value, restored } = pickHydration<F>(auditId, "generator", serverValue, (data as any)?.updated_at);
+      setF(value);
+      if (restored) toast.message("Restored unsaved changes from this device");
       setLoading(false);
     })();
   }, [auditId]);
 
   const set = <K extends keyof F>(k: K, v: F[K]) => setF((p) => ({ ...p, [k]: v }));
+
+  const { status } = useAutosave({
+    auditId, stepKey: "generator", value: f, enabled: !loading,
+    save: async (v) => {
+      if (!v.has_generator) return;
+      const payload = {
+        audit_id: auditId,
+        ...v,
+        estimated_generator_kw: generatorKwEstimate(v.generator_size, v.generator_size_unit),
+      };
+      const { error } = await supabase.from("generator_info").upsert(payload, { onConflict: "audit_id" });
+      if (error) throw error;
+    },
+  });
+
 
   async function save() {
     if (!f.has_generator) { toast.error("Please answer whether the site has a generator"); return; }
@@ -80,6 +98,7 @@ export function StepGenerator({ auditId }: { auditId: string }) {
     const { error } = await supabase.from("generator_info").upsert(payload, { onConflict: "audit_id" });
     setSaving(false);
     if (error) return toast.error(error.message);
+    clearLocal(auditId, "generator");
     navigate({ to: "/audit/$id/step/$step", params: { id: auditId, step: "4" } });
   }
 
@@ -87,7 +106,8 @@ export function StepGenerator({ auditId }: { auditId: string }) {
   const hasGen = f.has_generator === "yes";
 
   return (
-    <WizardChrome auditId={auditId} stepNum={3} saving={saving} onNext={save} nextDisabled={!f.has_generator}>
+    <WizardChrome auditId={auditId} stepNum={3} saving={saving} onNext={save} nextDisabled={!f.has_generator} saveStatus={status}>
+
       <section className="eb-card space-y-4">
         <div>
           <label className="eb-field-label eb-required">Does this site have a generator?</label>

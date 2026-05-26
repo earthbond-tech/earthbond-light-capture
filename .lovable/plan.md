@@ -1,82 +1,90 @@
-# Earthbond Site Audit — MVP Build Plan
 
-A mobile-first web app for external electricians to capture site/load audits, plus a Solar Ops review dashboard. Backend on Lovable Cloud (Postgres + Auth + Storage). Magic-link auth by email. Designed to feel like a guided mobile flow, not a spreadsheet.
+# Admin Dashboard + Autosave / Offline Draft Buffer
 
-## Visual Direction
-
-Earthbond-inspired clean utility: white background, deep green primary (`#0f6b3c`-ish in oklch), charcoal text, soft rounded cards, generous spacing, large tap targets, sticky bottom CTAs. Inter / system sans. Subtle progress bar, step chips, status badges. No purple, no gradients-for-the-sake-of-it.
-
-## Scope (MVP)
-
-### Electrician mobile flow (`/`)
-1. **Start** — name, phone, email, optional EPC company. Buttons: Start New Audit · Continue Draft · View Previous Audits (magic link for last two).
-2. **10-step guided wizard** with progress chip ("Step 5 of 10"), Back · Save Draft · Continue, autosave every change:
-   - Client & Site Contact
-   - Location & GPS (capture button, missing-reason picker)
-   - Generator (conditional; kVA→kW estimate)
-   - Grid / NEPA (conditional)
-   - Roof & Installation Area
-   - Appliances (card system, see below)
-   - Photos & Videos (categories, required + recommended)
-   - Review & Submit (warnings, confirmation checkbox)
-   - Confirmation (reference number, share via WhatsApp link)
-3. **Appliance capture** — sticky `+ Add Appliance` button opens slide-up sheet. Searchable library with manual entry, quantity, unit load + unit (W/kW/HP/Amps), voltage (if Amps), phase, hours/day, days/week, day/night, proposed-for-solar, outage priority, optional photo. Cards show calculated unit kW, connected load, daily kWh. Edit / Duplicate / Delete. Running summary at top.
-4. **Photos** — required categories (front, roof, DB board, inverter location, generator if applicable). Optional video. Stored in Cloud storage; metadata watermark (auditor, date, GPS) displayed in admin.
-
-### Solar Ops admin (`/admin`)
-- Auth-gated (admin role).
-- Audit list with filters: status, missing GPS, missing photos, unsafe roof, appliances needing review; search by client / electrician.
-- Audit detail: full data, warnings panel, media gallery, appliance table, load summary.
-- Actions: mark reviewed · request clarification · approve for Zoho · mark uploaded · reject.
-- Exports: **Audit Summary CSV** + **Appliance Detail CSV** + media ZIP download.
-- Electrician quality view: per-electrician stats (started, submitted, drafts, GPS%, photos%, avg appliances, etc.).
-
-### Calculations
-- kVA→kW estimate (× 0.8), stored alongside original.
-- Unit kW from W/kW/HP/Amps×V (single or three-phase ×1.732). If Amps without voltage → mark appliance `needs_review`.
-- Daily kWh = qty × unit kW × hours/day. Per-audit totals: connected, daily kWh, solar-proposed, daytime/nighttime, must-run / nice-to-have / review counts.
-
-### Validation & warnings
-- Block submission only on the hard-required fields listed in spec §27.
-- Generate warning rows for "not sure" answers, missing GPS, missing recommended photos, unsafe roof, missing distances, unknown voltage.
-
-## Data Model (Lovable Cloud / Postgres)
-
-Tables per spec §26: `electricians`, `audits`, `generator_info`, `grid_info`, `roof_site_info`, `load_items`, `audit_media`, `audit_warnings`, `solar_ops_reviews`, plus `user_roles` (enum: `admin`, `electrician`) using the security-definer `has_role()` pattern.
-
-**RLS:**
-- Electricians: can read/write only audits where `electrician_id` matches their auth user (joined via email).
-- Admins (`has_role(uid, 'admin')`): full read + status/review writes.
-- Storage bucket `audit-media` (private); signed URLs for admin downloads.
-
-## Tech / Routes
-
-TanStack Start file routes:
-- `/` — start screen
-- `/audit/new` and `/audit/$id/step/$step` — wizard
-- `/audit/$id/review`, `/audit/$id/submitted`
-- `/my-audits` — electrician history
-- `/login` — magic link
-- `/admin`, `/admin/audits/$id`, `/admin/electricians`
-- Server functions for CSV export, media-package zip URL, submit/review actions.
-
-## Build Order
-
-1. Enable Lovable Cloud, create schema + RLS + storage bucket + roles.
-2. Design system tokens (green/charcoal), shared layout components (StepShell, ProgressBar, FieldCard, NotSureOption, StickyFooter).
-3. Start screen + magic-link auth.
-4. Wizard steps 1–5 (client → roof) with autosave + draft resume.
-5. Appliance system (library, modal, cards, summary, calculations).
-6. Photo upload with categories, required-photo checklist.
-7. Review screen with warnings engine, submit flow, confirmation.
-8. Admin dashboard: list, filters, detail, actions.
-9. CSV exports (summary + appliances) and media ZIP.
-10. Electrician quality stats view.
-
-## Out of MVP
-
-Zoho API sync, true image-pixel watermarking, offline-mode service worker (we'll do localStorage autosave + queued retry only), roof sketching, AI photo recognition, EPC company accounts, password auth, automatic proposals.
+Two independent features. Build admin dashboard first (new surface), then layer autosave into existing step components.
 
 ---
 
-This is a large build. After approval I'll enable Lovable Cloud, scaffold the schema, then build in the order above. Expect to ship in iterations — first pass will get the full electrician flow + admin list/detail + CSV export working end-to-end; polish (quality stats, ZIP packaging, watermark metadata UI) follows.
+## 1. Admin Dashboard
+
+### Access control
+- Add an `admin` role assignment path. Roles already exist (`user_roles` table, `has_role()` SECURITY DEFINER, default new users get `electrician`). No schema change needed — promotion happens by inserting a row in `user_roles` with `role = 'admin'` via SQL (one-off per user, documented in plan output).
+- New pathless layout route `src/routes/_admin.tsx`:
+  - `beforeLoad`: call a new `requireAdmin` server fn that uses `requireSupabaseAuth` + checks `has_role(userId, 'admin')`. If not admin → `throw redirect({ to: '/' })`.
+  - Renders `<Outlet />` with an admin top bar (title "Earthbond Admin", link to `/admin`, sign out).
+
+### Routes
+- `src/routes/_admin/admin.index.tsx` → `/admin`
+  - List of every audit across all users.
+  - Columns: reference, client name, electrician (name + email), status badge, submitted_at, city/state, appliance count, action (View).
+  - Filters: status (`draft | submitted | needs_clarification | approved | rejected | uploaded`), search (client name / reference / electrician email), missing-GPS toggle.
+  - Sortable by submitted_at desc (default).
+- `src/routes/_admin/admin.audits.$id.tsx` → `/admin/audits/$id`
+  - Full read-only audit view — reuse the `StepReview` accordion layout but in admin mode (no edit/navigate icons; show electrician identity at top).
+  - Action bar: **Mark reviewed**, **Request clarification** (textarea → inserts `solar_ops_reviews` row + flips `audits.audit_status` to `needs_clarification`), **Approve**, **Reject**, **Download CSV**.
+
+### Server functions (`src/lib/admin.functions.ts`, thin file — only `createServerFn` exports)
+All `.middleware([requireSupabaseAuth])` + admin guard inside handler (`has_role` check; throw 403 otherwise). Use `supabaseAdmin` for reads so admin sees all rows regardless of RLS:
+- `listAllAudits({ status?, search?, missingGps? })` → joins `audits` + `electricians` + `load_items` count.
+- `getAuditForAdmin({ auditId })` → full bundle: audit, generator, grid, roof, load items, media, electrician, prior reviews.
+- `setAuditStatus({ auditId, status, notes? })` → updates `audits.audit_status` + inserts `solar_ops_reviews` row with `reviewer_id = auth.uid()`.
+
+CSV download reuses existing `getAuditCsv` (already implemented).
+
+### Update home (`/`) and `/my-audits`
+- If current user has admin role, show an "Admin Dashboard" link on the start screen. Read role via a small `getMyRoles` server fn cached in TanStack Query.
+
+---
+
+## 2. Autosave + Offline Draft Buffer
+
+### Behavior
+- Every wizard step component (`StepClient`, `StepLocation`, `StepGenerator`, `StepGrid`, `StepRoof`, `StepAppliances`, `StepPhotos`) gets debounced autosave on form change (1.5 s debounce).
+- On every form change → write to `localStorage` immediately (synchronous local draft buffer keyed by `eb-draft:<auditId>:<stepKey>`).
+- Debounced timer → call the existing per-step save server fn. On success: clear that local key + show subtle "Saved" indicator in the wizard header. On failure (offline / network / 5xx): keep local key, mark indicator "Saved locally — will sync".
+- On step mount: if a local draft exists for that step and is newer than server `updated_at`, hydrate form from local draft and show "Restored unsaved changes" toast.
+- "Save & Continue" button still works as today (forces flush + navigate).
+
+### Offline queue
+- Single shared module `src/lib/draft-buffer.ts`:
+  - `saveLocal(auditId, stepKey, payload)` — writes `{ payload, savedAt }` to localStorage.
+  - `clearLocal(auditId, stepKey)`.
+  - `readLocal(auditId, stepKey)`.
+  - `useAutosave({ auditId, stepKey, value, save })` hook — debounces, calls `save`, manages status (`idle | saving | saved | offline`).
+  - `flushPending(auditId)` — on `window.online` event and on app mount, iterate all `eb-draft:<auditId>:*` keys and retry their server save fn via a small registry.
+- Status indicator rendered inside `WizardChrome` header (small dot + text: "Saving…", "Saved", "Saved locally").
+
+### Scope notes
+- Photos step: only the metadata (caption, category mapping) autosaves locally; actual file uploads still require network and are not queued offline (out of MVP).
+- No schema changes for autosave.
+
+---
+
+## Technical Details
+
+**New files**
+- `src/routes/_admin.tsx`
+- `src/routes/_admin/admin.index.tsx`
+- `src/routes/_admin/admin.audits.$id.tsx`
+- `src/lib/admin.functions.ts`
+- `src/lib/draft-buffer.ts` (hook + localStorage helpers + online listener)
+- One migration: none required (roles + reviews tables already exist). A separate manual SQL snippet will be shown so the user can promote their own account to admin.
+
+**Edited files**
+- `src/components/audit/WizardChrome.tsx` — accept `saveStatus` prop, render indicator.
+- Each `Step*.tsx` — wire `useAutosave` and local-draft hydration.
+- `src/routes/index.tsx` and `src/routes/my-audits.tsx` — conditional "Admin Dashboard" link.
+- `src/routeTree.gen.ts` — regenerated automatically by the router plugin.
+
+**Admin promotion (run once after deploy, from Cloud SQL):**
+```text
+insert into public.user_roles (user_id, role)
+select id, 'admin' from auth.users where email = 'you@example.com'
+on conflict do nothing;
+```
+
+---
+
+## Open question
+
+Should the admin dashboard list **all audits including drafts**, or only **submitted+ audits** (submitted / needs_clarification / approved / rejected / uploaded)? Drafts are noisy but useful for spotting electricians who started but never finished. Default in this plan: show everything with a status filter defaulting to "Submitted+".
