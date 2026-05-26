@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as MyAuditsRouteImport } from './routes/my-audits'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAuditsIdRouteImport } from './routes/admin.audits.$id'
 import { Route as AuditIdStepStepRouteImport } from './routes/audit.$id.step.$step'
 
 const MyAuditsRoute = MyAuditsRouteImport.update({
@@ -29,6 +31,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAuditsIdRoute = AdminAuditsIdRouteImport.update({
+  id: '/admin/audits/$id',
+  path: '/admin/audits/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuditIdStepStepRoute = AuditIdStepStepRouteImport.update({
   id: '/audit/$id/step/$step',
   path: '/audit/$id/step/$step',
@@ -39,12 +51,16 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/my-audits': typeof MyAuditsRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/audits/$id': typeof AdminAuditsIdRoute
   '/audit/$id/step/$step': typeof AuditIdStepStepRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/my-audits': typeof MyAuditsRoute
+  '/admin': typeof AdminIndexRoute
+  '/admin/audits/$id': typeof AdminAuditsIdRoute
   '/audit/$id/step/$step': typeof AuditIdStepStepRoute
 }
 export interface FileRoutesById {
@@ -52,20 +68,43 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/my-audits': typeof MyAuditsRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/audits/$id': typeof AdminAuditsIdRoute
   '/audit/$id/step/$step': typeof AuditIdStepStepRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/my-audits' | '/audit/$id/step/$step'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/my-audits'
+    | '/admin/'
+    | '/admin/audits/$id'
+    | '/audit/$id/step/$step'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/my-audits' | '/audit/$id/step/$step'
-  id: '__root__' | '/' | '/login' | '/my-audits' | '/audit/$id/step/$step'
+  to:
+    | '/'
+    | '/login'
+    | '/my-audits'
+    | '/admin'
+    | '/admin/audits/$id'
+    | '/audit/$id/step/$step'
+  id:
+    | '__root__'
+    | '/'
+    | '/login'
+    | '/my-audits'
+    | '/admin/'
+    | '/admin/audits/$id'
+    | '/audit/$id/step/$step'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   MyAuditsRoute: typeof MyAuditsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminAuditsIdRoute: typeof AdminAuditsIdRoute
   AuditIdStepStepRoute: typeof AuditIdStepStepRoute
 }
 
@@ -92,6 +131,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/audits/$id': {
+      id: '/admin/audits/$id'
+      path: '/admin/audits/$id'
+      fullPath: '/admin/audits/$id'
+      preLoaderRoute: typeof AdminAuditsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/audit/$id/step/$step': {
       id: '/audit/$id/step/$step'
       path: '/audit/$id/step/$step'
@@ -106,8 +159,20 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   MyAuditsRoute: MyAuditsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminAuditsIdRoute: AdminAuditsIdRoute,
   AuditIdStepStepRoute: AuditIdStepStepRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
