@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { WizardChrome } from "./WizardChrome";
 import { BUSINESS_TYPES, SITE_CONTACT_ROLES } from "@/lib/audit-constants";
 import { toast } from "sonner";
+import { useAutosave, pickHydration, clearLocal } from "@/lib/draft-buffer";
+
 
 export function StepClient({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
@@ -20,23 +22,32 @@ export function StepClient({ auditId }: { auditId: string }) {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("audits").select("client_name,business_type,site_contact_name,site_contact_phone,site_contact_role,client_notes").eq("id", auditId).maybeSingle();
-      if (data) {
-        setF((p) => ({
-          ...p,
-          client_name: data.client_name ?? "",
-          business_type: data.business_type ?? "",
-          site_contact_name: data.site_contact_name ?? "",
-          site_contact_phone: data.site_contact_phone ?? "",
-          site_contact_role: data.site_contact_role ?? "",
-          client_notes: data.client_notes ?? "",
-        }));
-      }
+      const { data } = await supabase.from("audits").select("client_name,business_type,site_contact_name,site_contact_phone,site_contact_role,client_notes,updated_at").eq("id", auditId).maybeSingle();
+      const serverValue = {
+        client_name: data?.client_name ?? "",
+        business_type: data?.business_type ?? "",
+        site_contact_name: data?.site_contact_name ?? "",
+        site_contact_phone: data?.site_contact_phone ?? "",
+        site_contact_role: data?.site_contact_role ?? "",
+        client_notes: data?.client_notes ?? "",
+      };
+      const { value, restored } = pickHydration(auditId, "client", serverValue, (data as any)?.updated_at);
+      setF(value);
+      if (restored) toast.message("Restored unsaved changes from this device");
       setLoading(false);
     })();
   }, [auditId]);
 
   const update = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
+
+  const { status } = useAutosave({
+    auditId, stepKey: "client", value: f, enabled: !loading,
+    save: async (v) => {
+      if (!v.client_name) return;
+      const { error } = await supabase.from("audits").update(v).eq("id", auditId);
+      if (error) throw error;
+    },
+  });
 
   async function save() {
     if (!f.client_name) {
@@ -47,13 +58,16 @@ export function StepClient({ auditId }: { auditId: string }) {
     const { error } = await supabase.from("audits").update(f).eq("id", auditId);
     setSaving(false);
     if (error) return toast.error(error.message);
+    clearLocal(auditId, "client");
     navigate({ to: "/audit/$id/step/$step", params: { id: auditId, step: "2" } });
   }
+
 
   if (loading) return <WizardChrome auditId={auditId} stepNum={1}><p className="text-sm text-muted-foreground">Loading…</p></WizardChrome>;
 
   return (
-    <WizardChrome auditId={auditId} stepNum={1} saving={saving} onNext={save} nextDisabled={!f.client_name}>
+    <WizardChrome auditId={auditId} stepNum={1} saving={saving} onNext={save} nextDisabled={!f.client_name} saveStatus={status}>
+
       <section className="eb-card space-y-4">
         <div>
           <label className="eb-field-label eb-required">Client / business name</label>
