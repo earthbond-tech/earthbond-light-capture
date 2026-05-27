@@ -301,6 +301,7 @@ export function StepRoof({ auditId }: { auditId: string }) {
             <label className="eb-field-label">Distance to inverter (m)</label>
             <Input type="number" inputMode="decimal" value={f.ground_mount_details.distance_to_inverter_m ?? ""} onChange={(e) => setAreaDetail("ground_mount_details", "distance_to_inverter_m", num(e.target.value))} />
           </div>
+          <CrossDistanceFields currentArea="Ground mount" />
           <div>
             <label className="eb-field-label">Notes</label>
             <Textarea rows={2} value={f.ground_mount_details.notes} onChange={(e) => setAreaDetail("ground_mount_details", "notes", e.target.value)} />
@@ -309,24 +310,6 @@ export function StepRoof({ auditId }: { auditId: string }) {
         </section>
       )}
 
-      {distancePairs.length > 0 && (
-        <section className="eb-card space-y-3">
-          <p className="text-sm font-medium">Distances between installation areas</p>
-          <p className="text-xs text-muted-foreground">Estimated distance (m) from each area to the others.</p>
-          <div className="space-y-2">
-            {distancePairs.map(({ from, to }) => (
-              <div key={`${from}->${to}`} className="grid grid-cols-[1fr_120px] items-center gap-3">
-                <label className="text-sm text-muted-foreground">From {from} to {to}</label>
-                <Input
-                  type="number" inputMode="decimal" placeholder="m"
-                  value={f.installation_area_distances[distanceKey(from, to)] ?? ""}
-                  onChange={(e) => setDistance(from, to, num(e.target.value))}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="eb-card space-y-3">
         <p className="text-sm font-medium">Shading concerns</p>
