@@ -44,6 +44,8 @@ type F = {
   roof_access_possible: string;
   roof_access_notes: string;
   usable_roof_area_sqm: number | null;
+  roof_slope_degrees: number | null;
+  number_of_building_floors: number | null;
   distance_panels_to_inverter_m: number | null;
   distance_inverter_to_db_m: number | null;
   shading_concerns: string[];
