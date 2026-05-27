@@ -481,7 +481,6 @@ export type Database = {
           ground_mount_details: Json
           id: string
           installation_area_distances: Json
-          number_of_building_floors: number | null
           proposed_installation_area: string | null
           proposed_installation_areas: string[]
           proposed_inverter_battery_location: string | null
@@ -506,7 +505,6 @@ export type Database = {
           ground_mount_details?: Json
           id?: string
           installation_area_distances?: Json
-          number_of_building_floors?: number | null
           proposed_installation_area?: string | null
           proposed_installation_areas?: string[]
           proposed_inverter_battery_location?: string | null
@@ -531,7 +529,6 @@ export type Database = {
           ground_mount_details?: Json
           id?: string
           installation_area_distances?: Json
-          number_of_building_floors?: number | null
           proposed_installation_area?: string | null
           proposed_installation_areas?: string[]
           proposed_inverter_battery_location?: string | null

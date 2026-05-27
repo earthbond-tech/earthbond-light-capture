@@ -1,1 +1,0 @@
-ALTER TABLE public.roof_site_info ADD COLUMN IF NOT EXISTS number_of_building_floors integer;
