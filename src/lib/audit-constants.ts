@@ -32,12 +32,21 @@ export const SHADING_OPTIONS = ["Nearby buildings","Trees","Water tank","Telecom
 
 export const GPS_MISSING_REASONS = ["Phone GPS issue","Poor network","Client declined","Electrician forgot","Other"];
 
+export const ADDITIONAL_POWER_EQUIPMENT = [
+  { key: "UPS", label: "UPS", photoCategory: "ups" },
+  { key: "Changeover", label: "Changeover switch", photoCategory: "changeover" },
+  { key: "ATS", label: "ATS (Automatic Transfer Switch)", photoCategory: "ats" },
+  { key: "Autostart", label: "Autostart", photoCategory: "autostart" },
+  { key: "Other", label: "Other", photoCategory: "other_equipment" },
+] as const;
+
 export type MediaCategory = {
   key: string;
   label: string;
   required?: boolean;
   requiredIfGenerator?: boolean;
   requiredIfArea?: string; // matches an INSTALLATION_AREAS value
+  requiredIfEquipment?: string; // matches an ADDITIONAL_POWER_EQUIPMENT key
 };
 
 export const REQUIRED_MEDIA_CATEGORIES: MediaCategory[] = [
@@ -52,6 +61,11 @@ export const REQUIRED_MEDIA_CATEGORIES: MediaCategory[] = [
   { key: "shading", label: "Shading area" },
   { key: "car_park", label: "Car park / canopy area", requiredIfArea: "Car park / canopy" },
   { key: "ground_mount", label: "Ground mount area", requiredIfArea: "Ground mount" },
+  { key: "ups", label: "UPS", requiredIfEquipment: "UPS" },
+  { key: "changeover", label: "Changeover switch", requiredIfEquipment: "Changeover" },
+  { key: "ats", label: "ATS", requiredIfEquipment: "ATS" },
+  { key: "autostart", label: "Autostart", requiredIfEquipment: "Autostart" },
+  { key: "other_equipment", label: "Other power equipment", requiredIfEquipment: "Other" },
   { key: "cable_route", label: "Cable route / distance path" },
   { key: "other", label: "Other site evidence" },
 ];

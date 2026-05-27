@@ -11,6 +11,7 @@ const INLINE_CATEGORIES = new Set([
   "front_of_business", "roof", "db_board", "inverter_location",
   "generator", "generator_nameplate", "meter_area", "shading",
   "car_park", "ground_mount", "appliance",
+  "ups", "changeover", "ats", "autostart", "other_equipment",
 ]);
 
 export function StepPhotos({ auditId }: { auditId: string }) {
@@ -19,6 +20,7 @@ export function StepPhotos({ auditId }: { auditId: string }) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [hasGenerator, setHasGenerator] = useState(false);
   const [areas, setAreas] = useState<string[]>([]);
+  const [equipment, setEquipment] = useState<string[]>([]);
 
   async function reload() {
     const { data } = await supabase.from("audit_media").select("media_category").eq("audit_id", auditId);
@@ -29,12 +31,14 @@ export function StepPhotos({ auditId }: { auditId: string }) {
 
   useEffect(() => {
     (async () => {
-      const [{ data: gen }, { data: roof }] = await Promise.all([
+      const [{ data: gen }, { data: roof }, { data: grid }] = await Promise.all([
         supabase.from("generator_info").select("has_generator").eq("audit_id", auditId).maybeSingle(),
         supabase.from("roof_site_info").select("proposed_installation_areas").eq("audit_id", auditId).maybeSingle(),
+        supabase.from("grid_info").select("additional_power_equipment").eq("audit_id", auditId).maybeSingle(),
       ]);
       setHasGenerator(gen?.has_generator === "yes");
       setAreas(((roof as any)?.proposed_installation_areas as string[]) ?? []);
+      setEquipment(((grid as any)?.additional_power_equipment as string[]) ?? []);
       await reload();
       setLoading(false);
     })();
@@ -45,7 +49,8 @@ export function StepPhotos({ auditId }: { auditId: string }) {
     isRequired: !!(
       c.required ||
       (c.requiredIfGenerator && hasGenerator) ||
-      (c.requiredIfArea && areas.includes(c.requiredIfArea))
+      (c.requiredIfArea && areas.includes(c.requiredIfArea)) ||
+      (c.requiredIfEquipment && equipment.includes(c.requiredIfEquipment))
     ),
   }));
   const missingRequired = categories.filter((c) => c.isRequired && !(counts[c.key] > 0));

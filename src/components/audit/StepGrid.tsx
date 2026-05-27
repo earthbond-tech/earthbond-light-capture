@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { WizardChrome } from "./WizardChrome";
 import { InlinePhotoCapture } from "./InlinePhotoCapture";
-import { GRID_RELIABILITY, METER_TYPES } from "@/lib/audit-constants";
+import { GRID_RELIABILITY, METER_TYPES, ADDITIONAL_POWER_EQUIPMENT } from "@/lib/audit-constants";
 import { toast } from "sonner";
 
 type F = {
@@ -17,8 +17,17 @@ type F = {
   meter_type: string;
   monthly_grid_spend_ngn: number | null;
   grid_spend_unknown: boolean;
+  monthly_grid_kwh: number | null;
+  monthly_grid_kwh_unknown: boolean;
+  additional_power_equipment: string[];
+  additional_power_equipment_other_note: string;
 };
-const empty: F = { has_grid: "", grid_reliability: "", grid_hours_per_day: null, grid_hours_unknown: false, meter_type: "", monthly_grid_spend_ngn: null, grid_spend_unknown: false };
+const empty: F = {
+  has_grid: "", grid_reliability: "", grid_hours_per_day: null, grid_hours_unknown: false,
+  meter_type: "", monthly_grid_spend_ngn: null, grid_spend_unknown: false,
+  monthly_grid_kwh: null, monthly_grid_kwh_unknown: false,
+  additional_power_equipment: [], additional_power_equipment_other_note: "",
+};
 
 export function StepGrid({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
@@ -38,12 +47,25 @@ export function StepGrid({ auditId }: { auditId: string }) {
         meter_type: data.meter_type ?? "",
         monthly_grid_spend_ngn: data.monthly_grid_spend_ngn,
         grid_spend_unknown: !!data.grid_spend_unknown,
+        monthly_grid_kwh: (data as any).monthly_grid_kwh ?? null,
+        monthly_grid_kwh_unknown: !!(data as any).monthly_grid_kwh_unknown,
+        additional_power_equipment: ((data as any).additional_power_equipment as string[]) ?? [],
+        additional_power_equipment_other_note: (data as any).additional_power_equipment_other_note ?? "",
       });
       setLoading(false);
     })();
   }, [auditId]);
 
   const set = <K extends keyof F>(k: K, v: F[K]) => setF((p) => ({ ...p, [k]: v }));
+
+  function toggleEquipment(key: string, checked: boolean) {
+    setF((p) => {
+      const next = checked
+        ? Array.from(new Set([...p.additional_power_equipment, key]))
+        : p.additional_power_equipment.filter((k) => k !== key);
+      return { ...p, additional_power_equipment: next };
+    });
+  }
 
   async function save() {
     if (!f.has_grid) { toast.error("Please answer the grid question"); return; }
@@ -105,6 +127,14 @@ export function StepGrid({ auditId }: { auditId: string }) {
               Client doesn't know
             </label>
           </div>
+          <div>
+            <label className="eb-field-label">Average monthly grid consumption (kWh)</label>
+            <Input type="number" inputMode="decimal" disabled={f.monthly_grid_kwh_unknown} value={f.monthly_grid_kwh ?? ""} onChange={(e) => set("monthly_grid_kwh", num(e.target.value))} />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
+              <Checkbox checked={f.monthly_grid_kwh_unknown} onCheckedChange={(v) => set("monthly_grid_kwh_unknown", !!v)} />
+              Client doesn't know
+            </label>
+          </div>
         </section>
       )}
 
@@ -112,6 +142,40 @@ export function StepGrid({ auditId }: { auditId: string }) {
         <p className="text-sm font-medium">Electrical photos</p>
         <InlinePhotoCapture auditId={auditId} category="db_board" label="DB board / electrical panel" required />
         <InlinePhotoCapture auditId={auditId} category="meter_area" label="Meter area" />
+      </section>
+
+      <section className="eb-card space-y-3">
+        <p className="text-sm font-medium">Other power equipment on site</p>
+        <p className="text-xs text-muted-foreground">Select any that apply, then add a photo for each.</p>
+        <div className="space-y-3">
+          {ADDITIONAL_POWER_EQUIPMENT.map((eq) => {
+            const checked = f.additional_power_equipment.includes(eq.key);
+            return (
+              <div key={eq.key} className="rounded-xl border border-border bg-muted/20 p-3 space-y-3">
+                <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                  <Checkbox checked={checked} onCheckedChange={(v) => toggleEquipment(eq.key, !!v)} />
+                  {eq.label}
+                </label>
+                {checked && eq.key === "Other" && (
+                  <Input
+                    placeholder="Describe the equipment (e.g. voltage stabilizer)"
+                    value={f.additional_power_equipment_other_note}
+                    onChange={(e) => set("additional_power_equipment_other_note", e.target.value)}
+                  />
+                )}
+                {checked && (
+                  <InlinePhotoCapture
+                    auditId={auditId}
+                    category={eq.photoCategory}
+                    label={`Photo of ${eq.label}`}
+                    required
+                    compact
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
       </section>
     </WizardChrome>
   );

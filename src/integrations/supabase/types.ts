@@ -328,6 +328,8 @@ export type Database = {
       }
       grid_info: {
         Row: {
+          additional_power_equipment: string[]
+          additional_power_equipment_other_note: string | null
           audit_id: string
           created_at: string
           grid_hours_per_day: number | null
@@ -337,10 +339,14 @@ export type Database = {
           has_grid: string | null
           id: string
           meter_type: string | null
+          monthly_grid_kwh: number | null
+          monthly_grid_kwh_unknown: boolean
           monthly_grid_spend_ngn: number | null
           updated_at: string
         }
         Insert: {
+          additional_power_equipment?: string[]
+          additional_power_equipment_other_note?: string | null
           audit_id: string
           created_at?: string
           grid_hours_per_day?: number | null
@@ -350,10 +356,14 @@ export type Database = {
           has_grid?: string | null
           id?: string
           meter_type?: string | null
+          monthly_grid_kwh?: number | null
+          monthly_grid_kwh_unknown?: boolean
           monthly_grid_spend_ngn?: number | null
           updated_at?: string
         }
         Update: {
+          additional_power_equipment?: string[]
+          additional_power_equipment_other_note?: string | null
           audit_id?: string
           created_at?: string
           grid_hours_per_day?: number | null
@@ -363,6 +373,8 @@ export type Database = {
           has_grid?: string | null
           id?: string
           meter_type?: string | null
+          monthly_grid_kwh?: number | null
+          monthly_grid_kwh_unknown?: boolean
           monthly_grid_spend_ngn?: number | null
           updated_at?: string
         }
