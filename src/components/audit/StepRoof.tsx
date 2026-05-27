@@ -44,6 +44,8 @@ type F = {
   roof_access_possible: string;
   roof_access_notes: string;
   usable_roof_area_sqm: number | null;
+  roof_slope_degrees: number | null;
+  number_of_building_floors: number | null;
   distance_panels_to_inverter_m: number | null;
   distance_inverter_to_db_m: number | null;
   shading_concerns: string[];
@@ -56,9 +58,11 @@ const empty: F = {
   car_park_details: emptyAreaDetails, ground_mount_details: emptyAreaDetails, installation_area_distances: {},
   roof_material: "", roof_condition: "", roof_direction: "", roof_access_possible: "",
   roof_access_notes: "", usable_roof_area_sqm: null,
+  roof_slope_degrees: null, number_of_building_floors: null,
   distance_panels_to_inverter_m: null, distance_inverter_to_db_m: null,
   shading_concerns: [], unsafe_roof_flag: false, roof_follow_up_required: false,
 };
+
 
 const distanceKey = (a: string, b: string) => [a, b].sort().join("|");
 const legacyDistanceKey = (a: string, b: string) => `${a} → ${b}`;
@@ -91,8 +95,11 @@ export function StepRoof({ auditId }: { auditId: string }) {
         roof_access_possible: data.roof_access_possible ?? "",
         roof_access_notes: data.roof_access_notes ?? "",
         usable_roof_area_sqm: data.usable_roof_area_sqm,
+        roof_slope_degrees: (data as any).roof_slope_degrees ?? null,
+        number_of_building_floors: (data as any).number_of_building_floors ?? null,
         distance_panels_to_inverter_m: data.distance_panels_to_inverter_m,
         distance_inverter_to_db_m: data.distance_inverter_to_db_m,
+
         shading_concerns: data.shading_concerns ?? [],
         unsafe_roof_flag: !!data.unsafe_roof_flag,
         roof_follow_up_required: !!data.roof_follow_up_required,
@@ -229,10 +236,21 @@ export function StepRoof({ auditId }: { auditId: string }) {
               </Select>
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="eb-field-label">Roof Slope (degrees)</label>
+              <Input type="number" inputMode="decimal" value={f.roof_slope_degrees ?? ""} onChange={(e) => set("roof_slope_degrees", num(e.target.value))} />
+            </div>
+            <div>
+              <label className="eb-field-label">No. of Building Floors</label>
+              <Input type="number" inputMode="numeric" value={f.number_of_building_floors ?? ""} onChange={(e) => set("number_of_building_floors", num(e.target.value))} />
+            </div>
+          </div>
           <div>
             <label className="eb-field-label">Usable roof area (m²)</label>
             <Input type="number" inputMode="decimal" value={f.usable_roof_area_sqm ?? ""} onChange={(e) => set("usable_roof_area_sqm", num(e.target.value))} />
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="eb-field-label">Distance from Panels to Inverter (m)</label>
