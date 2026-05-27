@@ -1,61 +1,50 @@
-## 1. Step 5 — Roof multi-select + per-area detail cards
+## Step 4 (Grid) — additions
 
-Schema already supports this (`proposed_installation_areas text[]`, `car_park_details jsonb`, `ground_mount_details jsonb`, `installation_area_distances jsonb`). Only the UI needs updating in `src/components/audit/StepRoof.tsx`.
+### 1. Monthly kWh from NEPA (grid-only)
 
-- Replace the single Select for "Proposed installation area" with a checkbox group over `INSTALLATION_AREAS` writing to `proposed_installation_areas`. Keep `proposed_installation_area` synced to the first selected value for back-compat.
-- Render the existing **Roof details** card only when `Roof` is selected.
-- New **Car park / canopy details** card (when selected): usable area (m²), position relative to building, distance to inverter (m), typical cars parked, shading affected (textarea), notes.
-- New **Ground mount details** card (when selected): usable area, position relative to building, distance to inverter, notes.
-- **Cross-area distances:** when 2+ areas are selected, render an "Est. distance to [other area] (m)" input for each other selected area, stored in `installation_area_distances` keyed `"From → To"`.
+When `has_grid === "yes"`, add a new field next to "Monthly grid spend (₦)":
+- **Average monthly grid consumption (kWh)** — number input
+- "Client doesn't know" checkbox alongside it (same pattern as spend/hours)
 
-## 2. Appliance picker — combobox with inline "+ Add"
+### 2. Additional power equipment + per-item photo (always shown)
 
-Rewrite `src/components/audit/AppliancePicker.tsx` using the existing shadcn `Command` primitives.
+Render a **"Other power equipment on site"** card at the bottom of Step 4 regardless of the grid answer — sites with no NEPA can still have a changeover, ATS, UPS, etc. Single multi-select checkbox group:
+- UPS
+- Changeover switch
+- ATS (Automatic Transfer Switch)
+- Autostart
+- Other
 
-- Remove the separate "Custom appliance" section at the bottom.
-- The search input filters the appliance library live in a dropdown list.
-- When the typed text has no exact match, append a final row: `+ Add "<typed value>"`. When no library entries match, that row is the only option.
-- Clicking it calls `onPick({ name: typed, type: "Other" })`, which (via existing `addFromLibrary` in `StepAppliances`) creates a new card opened for editing — user fills type, load, etc. inside the card.
+For each checked item, an inline `InlinePhotoCapture` block appears directly under that checkbox labelled **"Photo of [item]"** (required). Selecting nothing is valid — the card shows a quiet helper line "Select any that apply, then add a photo for each".
 
-## 3. Move photo evidence inline to each topic
+If "Other" is selected, a small free-text input appears so the user can name the device.
 
-Create `src/components/audit/InlinePhotoCapture.tsx` — a small reusable component (extracted from `StepPhotos`) that takes `{ auditId, category, label, required }` and handles list/upload/remove against Supabase storage + `audit_media`.
+Page reads top-to-bottom: grid yes/no → (grid details if yes) → electrical photos (DB / meter) → other power equipment.
 
-Wire it into:
-- **StepClient** — `front_of_business`
-- **StepGenerator** — `generator` (required if hasGen) and `generator_nameplate`, only shown when `has_generator === "yes"`
-- **StepGrid** — `db_board`, `meter_area`
-- **StepRoof** — `roof` inside Roof details card; `shading` near shading concerns; `car_park` photos inside the Car park details card; `ground_mount` photos inside the Ground mount details card
-- **StepAppliances** — optional `appliance` capture inside `ApplianceCard`, tagged with `load_item_id`
+### 3. Schema changes (`grid_info`)
 
-**`StepPhotos` becomes a final evidence + checklist step:** shows only categories not captured inline (`cable_route`, `other`), plus a read-only summary listing every required category with ✓/✗ from `audit_media`. The existing submit-blocking "missing required" gate is preserved here so nothing slips through.
+Add columns:
+- `monthly_grid_kwh numeric` (nullable)
+- `monthly_grid_kwh_unknown boolean default false`
+- `additional_power_equipment text[] default '{}'`
+- `additional_power_equipment_other_note text` (nullable)
 
-## 4. Constants
+### 4. Media categories (`src/lib/audit-constants.ts`)
 
-Add two entries to `REQUIRED_MEDIA_CATEGORIES` in `src/lib/audit-constants.ts`:
-- `car_park` — "Car park / canopy area" (required if Car park selected)
-- `ground_mount` — "Ground mount area" (required if Ground mount selected)
+Extend `MediaCategory` with an optional `requiredIfEquipment?: string` flag and add:
+- `ups`, `changeover`, `ats`, `autostart`, `other_equipment`
 
-The conditional-required check in `StepPhotos` will read `roof_site_info.proposed_installation_areas` and enforce these alongside the existing generator rule.
+Each marked required when the matching equipment is selected. `StepPhotos` checklist iterates `REQUIRED_MEDIA_CATEGORIES`; extend the conditional gate to read `grid_info.additional_power_equipment`.
 
-## Files
+### 5. Files
 
-**New**
-- `src/components/audit/InlinePhotoCapture.tsx`
+**DB migration**
+- Add the four columns to `grid_info`.
 
 **Edited**
-- `src/components/audit/StepRoof.tsx`
-- `src/components/audit/AppliancePicker.tsx`
-- `src/components/audit/StepGenerator.tsx`
-- `src/components/audit/StepClient.tsx`
-- `src/components/audit/StepGrid.tsx`
-- `src/components/audit/StepAppliances.tsx`
-- `src/components/audit/ApplianceCard.tsx`
-- `src/components/audit/StepPhotos.tsx`
-- `src/lib/audit-constants.ts`
+- `src/components/audit/StepGrid.tsx` — new kWh field (grid-only); equipment multi-select card (always shown) with inline `InlinePhotoCapture` per selection; save logic for new columns.
+- `src/lib/audit-constants.ts` — new `MediaCategory` flag + 5 new entries.
+- `src/components/audit/StepPhotos.tsx` — extend conditional-required gate to include `additional_power_equipment`.
+- `src/lib/audit.functions.ts` / CSV export — include the new fields.
 
-No DB migrations needed.
-
-## Open question
-
-For Car park / Ground mount areas, photos will be captured **inside** their detail cards on Step 5 so each area's data and evidence stay together. Say the word if you'd rather have them as separate cards lower in the step.
+No changes needed to `InlinePhotoCapture.tsx` — it already accepts an arbitrary `category`.
