@@ -85,11 +85,11 @@ export function InlinePhotoCapture({ auditId, category, label, required, loadIte
   return (
     <div className={compact ? "space-y-2" : "space-y-3 rounded-xl border border-border bg-muted/30 p-3"}>
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium flex items-center gap-2">
-          <Camera className="size-4 text-muted-foreground" />
+        <p className="text-sm font-medium flex items-center gap-2 whitespace-pre-line">
+          <Camera className="size-4 text-muted-foreground shrink-0" />
           {label}
-          {required && <span className="text-destructive">*</span>}
-          {done && <CheckCircle2 className="size-4 text-success" />}
+          {!label.includes("*") && required && <span className="text-destructive">*</span>}
+          {done && <CheckCircle2 className="size-4 text-success shrink-0" />}
         </p>
         <p className="text-xs text-muted-foreground">{items.length}</p>
       </div>
