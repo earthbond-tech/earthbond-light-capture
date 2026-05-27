@@ -60,7 +60,13 @@ const empty: F = {
   shading_concerns: [], unsafe_roof_flag: false, roof_follow_up_required: false,
 };
 
-const distanceKey = (a: string, b: string) => `${a} → ${b}`;
+const distanceKey = (a: string, b: string) => [a, b].sort().join("|");
+const legacyDistanceKey = (a: string, b: string) => `${a} → ${b}`;
+const AREA_SHORT: Record<string, string> = {
+  "Roof": "Roof",
+  "Ground mount": "Ground Mount",
+  "Car park / canopy": "Car Park",
+};
 
 export function StepRoof({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
