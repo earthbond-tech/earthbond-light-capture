@@ -52,10 +52,10 @@ export type MediaCategory = {
 export const REQUIRED_MEDIA_CATEGORIES: MediaCategory[] = [
   { key: "front_of_business", label: "Front of business", required: true },
   { key: "roof", label: "Roof", requiredIfArea: "Roof" },
-  { key: "db_board", label: "DB board / electrical panel", required: true },
+  { key: "db_board", label: "Picture of Distribution Box / Electrical Panel(s)", required: true },
   { key: "inverter_location", label: "Proposed inverter/battery location", required: true },
   { key: "generator", label: "Generator", requiredIfGenerator: true },
-  { key: "generator_nameplate", label: "Generator nameplate" },
+  { key: "generator_nameplate", label: "Generator nameplate", requiredIfGenerator: true },
   { key: "meter_area", label: "Meter area" },
   { key: "appliance", label: "Appliance / nameplate" },
   { key: "shading", label: "Shading area" },
