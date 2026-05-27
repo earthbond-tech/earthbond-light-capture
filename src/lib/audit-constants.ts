@@ -32,18 +32,28 @@ export const SHADING_OPTIONS = ["Nearby buildings","Trees","Water tank","Telecom
 
 export const GPS_MISSING_REASONS = ["Phone GPS issue","Poor network","Client declined","Electrician forgot","Other"];
 
-export const REQUIRED_MEDIA_CATEGORIES = [
+export type MediaCategory = {
+  key: string;
+  label: string;
+  required?: boolean;
+  requiredIfGenerator?: boolean;
+  requiredIfArea?: string; // matches an INSTALLATION_AREAS value
+};
+
+export const REQUIRED_MEDIA_CATEGORIES: MediaCategory[] = [
   { key: "front_of_business", label: "Front of business", required: true },
-  { key: "roof", label: "Roof", required: true },
+  { key: "roof", label: "Roof", requiredIfArea: "Roof" },
   { key: "db_board", label: "DB board / electrical panel", required: true },
   { key: "inverter_location", label: "Proposed inverter/battery location", required: true },
-  { key: "generator", label: "Generator", required: false, requiredIfGenerator: true },
-  { key: "generator_nameplate", label: "Generator nameplate", required: false },
-  { key: "meter_area", label: "Meter area", required: false },
-  { key: "appliance", label: "Appliance / nameplate", required: false },
-  { key: "shading", label: "Shading area", required: false },
-  { key: "cable_route", label: "Cable route / distance path", required: false },
-  { key: "other", label: "Other site evidence", required: false },
+  { key: "generator", label: "Generator", requiredIfGenerator: true },
+  { key: "generator_nameplate", label: "Generator nameplate" },
+  { key: "meter_area", label: "Meter area" },
+  { key: "appliance", label: "Appliance / nameplate" },
+  { key: "shading", label: "Shading area" },
+  { key: "car_park", label: "Car park / canopy area", requiredIfArea: "Car park / canopy" },
+  { key: "ground_mount", label: "Ground mount area", requiredIfArea: "Ground mount" },
+  { key: "cable_route", label: "Cable route / distance path" },
+  { key: "other", label: "Other site evidence" },
 ];
 
 export const STEPS = [
