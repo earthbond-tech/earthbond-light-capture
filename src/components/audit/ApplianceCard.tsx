@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { calculateLoad, type LoadUnit } from "@/lib/audit-calculations";
 import { Trash2, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { InlinePhotoCapture } from "./InlinePhotoCapture";
 
 export interface LoadItem {
   id?: string;
