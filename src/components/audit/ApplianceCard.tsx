@@ -226,7 +226,7 @@ export function ApplianceCard({ item, onChange, onRemove, defaultOpen, auditId }
               <InlinePhotoCapture
                 auditId={auditId}
                 loadItemId={item.id}
-                category="appliance"
+                category="appliance_nameplate"
                 label="Photo of nameplate"
                 required
                 compact
