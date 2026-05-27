@@ -97,7 +97,15 @@ export function ApplianceCard({ item, onChange, onRemove, defaultOpen }: Props) 
               <label className="eb-field-label eb-required">Quantity</label>
               <Input
                 type="number" inputMode="numeric" min={1}
-                value={item.quantity || ""} onChange={(e) => set("quantity", Number(e.target.value) || 1)}
+                value={item.quantity ?? ("" as any)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  set("quantity", (v === "" ? ("" as any) : Number(v)) as any);
+                }}
+                onBlur={(e) => {
+                  const n = Number(e.target.value);
+                  if (!e.target.value || !Number.isFinite(n) || n < 1) set("quantity", 1);
+                }}
               />
             </div>
             <div>
