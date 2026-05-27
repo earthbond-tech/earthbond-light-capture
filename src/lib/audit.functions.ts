@@ -111,6 +111,16 @@ export const getAuditCsv = createServerFn({ method: "POST" })
 
     const totalKw = loads.reduce((s, i) => s + (Number(i.calculated_total_connected_kw) || 0), 0);
     const totalKwh = loads.reduce((s, i) => s + (Number(i.calculated_daily_kwh) || 0), 0);
+    const solarKwh = loads
+      .filter((i) => String(i.proposed_for_solar ?? "").toLowerCase() === "yes")
+      .reduce((s, i) => s + (Number(i.calculated_daily_kwh) || 0), 0);
+    const backupKw = loads
+      .filter((i) => String(i.outage_priority ?? "").toLowerCase() === "critical")
+      .reduce((s, i) => s + (Number(i.calculated_total_connected_kw) || 0), 0);
+    const backupKwh = loads
+      .filter((i) => String(i.outage_priority ?? "").toLowerCase() === "critical")
+      .reduce((s, i) => s + (Number(i.calculated_daily_kwh) || 0), 0);
+
 
     const summary: [string, any][] = [
       ["Audit reference", a.audit_reference],
