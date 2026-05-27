@@ -261,7 +261,7 @@ export function StepRoof({ auditId }: { auditId: string }) {
               <Input type="number" inputMode="decimal" value={f.car_park_details.usable_area_sqm ?? ""} onChange={(e) => setAreaDetail("car_park_details", "usable_area_sqm", num(e.target.value))} />
             </div>
             <div>
-              <label className="eb-field-label">Typical cars parked</label>
+              <label className="eb-field-label">Capacity (no. of cars)</label>
               <Input type="number" inputMode="numeric" value={f.car_park_details.typical_cars_parked ?? ""} onChange={(e) => setAreaDetail("car_park_details", "typical_cars_parked", num(e.target.value))} />
             </div>
           </div>
@@ -273,6 +273,7 @@ export function StepRoof({ auditId }: { auditId: string }) {
             <label className="eb-field-label">Distance to inverter (m)</label>
             <Input type="number" inputMode="decimal" value={f.car_park_details.distance_to_inverter_m ?? ""} onChange={(e) => setAreaDetail("car_park_details", "distance_to_inverter_m", num(e.target.value))} />
           </div>
+          <CrossDistanceFields currentArea="Car park / canopy" />
           <div>
             <label className="eb-field-label">Shading affected</label>
             <Textarea rows={2} value={f.car_park_details.shading_affected ?? ""} onChange={(e) => setAreaDetail("car_park_details", "shading_affected", e.target.value)} placeholder="Where and what causes shade" />
