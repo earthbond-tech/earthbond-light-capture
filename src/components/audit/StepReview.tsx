@@ -171,7 +171,7 @@ export function StepReview({ auditId }: { auditId: string }) {
       summary: [roof?.roof_material, roof?.roof_condition].filter(Boolean).join(" · ") || "—",
       rows: [
         ["Installation area(s)", (roof?.proposed_installation_areas ?? []).join(", ") || roof?.proposed_installation_area],
-        ["Inverter / battery location", roof?.proposed_inverter_battery_location],
+        ["Proposed Inverter / Battery Location", roof?.proposed_inverter_battery_location],
         ["Roof material", roof?.roof_material],
         ["Roof condition", roof?.roof_condition],
         ["Direction", roof?.roof_direction],
