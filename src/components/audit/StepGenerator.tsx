@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WizardChrome } from "./WizardChrome";
+import { InlinePhotoCapture } from "./InlinePhotoCapture";
 import {
   GENERATOR_TYPES, GENERATOR_SIZE_UNITS, FUEL_PERIODS,
   GENERATOR_CONDITIONS, GENERATOR_LOCATIONS,
@@ -199,6 +200,12 @@ export function StepGenerator({ auditId }: { auditId: string }) {
                 Client doesn't know
               </label>
             </div>
+          </section>
+
+          <section className="eb-card space-y-3">
+            <p className="text-sm font-medium">Generator photos</p>
+            <InlinePhotoCapture auditId={auditId} category="generator" label="Generator photo" required />
+            <InlinePhotoCapture auditId={auditId} category="generator_nameplate" label="Generator nameplate" />
           </section>
         </>
       )}

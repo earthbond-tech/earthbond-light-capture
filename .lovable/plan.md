@@ -1,90 +1,61 @@
+## 1. Step 5 — Roof multi-select + per-area detail cards
 
-# Admin Dashboard + Autosave / Offline Draft Buffer
+Schema already supports this (`proposed_installation_areas text[]`, `car_park_details jsonb`, `ground_mount_details jsonb`, `installation_area_distances jsonb`). Only the UI needs updating in `src/components/audit/StepRoof.tsx`.
 
-Two independent features. Build admin dashboard first (new surface), then layer autosave into existing step components.
+- Replace the single Select for "Proposed installation area" with a checkbox group over `INSTALLATION_AREAS` writing to `proposed_installation_areas`. Keep `proposed_installation_area` synced to the first selected value for back-compat.
+- Render the existing **Roof details** card only when `Roof` is selected.
+- New **Car park / canopy details** card (when selected): usable area (m²), position relative to building, distance to inverter (m), typical cars parked, shading affected (textarea), notes.
+- New **Ground mount details** card (when selected): usable area, position relative to building, distance to inverter, notes.
+- **Cross-area distances:** when 2+ areas are selected, render an "Est. distance to [other area] (m)" input for each other selected area, stored in `installation_area_distances` keyed `"From → To"`.
 
----
+## 2. Appliance picker — combobox with inline "+ Add"
 
-## 1. Admin Dashboard
+Rewrite `src/components/audit/AppliancePicker.tsx` using the existing shadcn `Command` primitives.
 
-### Access control
-- Add an `admin` role assignment path. Roles already exist (`user_roles` table, `has_role()` SECURITY DEFINER, default new users get `electrician`). No schema change needed — promotion happens by inserting a row in `user_roles` with `role = 'admin'` via SQL (one-off per user, documented in plan output).
-- New pathless layout route `src/routes/_admin.tsx`:
-  - `beforeLoad`: call a new `requireAdmin` server fn that uses `requireSupabaseAuth` + checks `has_role(userId, 'admin')`. If not admin → `throw redirect({ to: '/' })`.
-  - Renders `<Outlet />` with an admin top bar (title "Earthbond Admin", link to `/admin`, sign out).
+- Remove the separate "Custom appliance" section at the bottom.
+- The search input filters the appliance library live in a dropdown list.
+- When the typed text has no exact match, append a final row: `+ Add "<typed value>"`. When no library entries match, that row is the only option.
+- Clicking it calls `onPick({ name: typed, type: "Other" })`, which (via existing `addFromLibrary` in `StepAppliances`) creates a new card opened for editing — user fills type, load, etc. inside the card.
 
-### Routes
-- `src/routes/_admin/admin.index.tsx` → `/admin`
-  - List of every audit across all users.
-  - Columns: reference, client name, electrician (name + email), status badge, submitted_at, city/state, appliance count, action (View).
-  - Filters: status (`draft | submitted | needs_clarification | approved | rejected | uploaded`), search (client name / reference / electrician email), missing-GPS toggle.
-  - Sortable by submitted_at desc (default).
-- `src/routes/_admin/admin.audits.$id.tsx` → `/admin/audits/$id`
-  - Full read-only audit view — reuse the `StepReview` accordion layout but in admin mode (no edit/navigate icons; show electrician identity at top).
-  - Action bar: **Mark reviewed**, **Request clarification** (textarea → inserts `solar_ops_reviews` row + flips `audits.audit_status` to `needs_clarification`), **Approve**, **Reject**, **Download CSV**.
+## 3. Move photo evidence inline to each topic
 
-### Server functions (`src/lib/admin.functions.ts`, thin file — only `createServerFn` exports)
-All `.middleware([requireSupabaseAuth])` + admin guard inside handler (`has_role` check; throw 403 otherwise). Use `supabaseAdmin` for reads so admin sees all rows regardless of RLS:
-- `listAllAudits({ status?, search?, missingGps? })` → joins `audits` + `electricians` + `load_items` count.
-- `getAuditForAdmin({ auditId })` → full bundle: audit, generator, grid, roof, load items, media, electrician, prior reviews.
-- `setAuditStatus({ auditId, status, notes? })` → updates `audits.audit_status` + inserts `solar_ops_reviews` row with `reviewer_id = auth.uid()`.
+Create `src/components/audit/InlinePhotoCapture.tsx` — a small reusable component (extracted from `StepPhotos`) that takes `{ auditId, category, label, required }` and handles list/upload/remove against Supabase storage + `audit_media`.
 
-CSV download reuses existing `getAuditCsv` (already implemented).
+Wire it into:
+- **StepClient** — `front_of_business`
+- **StepGenerator** — `generator` (required if hasGen) and `generator_nameplate`, only shown when `has_generator === "yes"`
+- **StepGrid** — `db_board`, `meter_area`
+- **StepRoof** — `roof` inside Roof details card; `shading` near shading concerns; `car_park` photos inside the Car park details card; `ground_mount` photos inside the Ground mount details card
+- **StepAppliances** — optional `appliance` capture inside `ApplianceCard`, tagged with `load_item_id`
 
-### Update home (`/`) and `/my-audits`
-- If current user has admin role, show an "Admin Dashboard" link on the start screen. Read role via a small `getMyRoles` server fn cached in TanStack Query.
+**`StepPhotos` becomes a final evidence + checklist step:** shows only categories not captured inline (`cable_route`, `other`), plus a read-only summary listing every required category with ✓/✗ from `audit_media`. The existing submit-blocking "missing required" gate is preserved here so nothing slips through.
 
----
+## 4. Constants
 
-## 2. Autosave + Offline Draft Buffer
+Add two entries to `REQUIRED_MEDIA_CATEGORIES` in `src/lib/audit-constants.ts`:
+- `car_park` — "Car park / canopy area" (required if Car park selected)
+- `ground_mount` — "Ground mount area" (required if Ground mount selected)
 
-### Behavior
-- Every wizard step component (`StepClient`, `StepLocation`, `StepGenerator`, `StepGrid`, `StepRoof`, `StepAppliances`, `StepPhotos`) gets debounced autosave on form change (1.5 s debounce).
-- On every form change → write to `localStorage` immediately (synchronous local draft buffer keyed by `eb-draft:<auditId>:<stepKey>`).
-- Debounced timer → call the existing per-step save server fn. On success: clear that local key + show subtle "Saved" indicator in the wizard header. On failure (offline / network / 5xx): keep local key, mark indicator "Saved locally — will sync".
-- On step mount: if a local draft exists for that step and is newer than server `updated_at`, hydrate form from local draft and show "Restored unsaved changes" toast.
-- "Save & Continue" button still works as today (forces flush + navigate).
+The conditional-required check in `StepPhotos` will read `roof_site_info.proposed_installation_areas` and enforce these alongside the existing generator rule.
 
-### Offline queue
-- Single shared module `src/lib/draft-buffer.ts`:
-  - `saveLocal(auditId, stepKey, payload)` — writes `{ payload, savedAt }` to localStorage.
-  - `clearLocal(auditId, stepKey)`.
-  - `readLocal(auditId, stepKey)`.
-  - `useAutosave({ auditId, stepKey, value, save })` hook — debounces, calls `save`, manages status (`idle | saving | saved | offline`).
-  - `flushPending(auditId)` — on `window.online` event and on app mount, iterate all `eb-draft:<auditId>:*` keys and retry their server save fn via a small registry.
-- Status indicator rendered inside `WizardChrome` header (small dot + text: "Saving…", "Saved", "Saved locally").
+## Files
 
-### Scope notes
-- Photos step: only the metadata (caption, category mapping) autosaves locally; actual file uploads still require network and are not queued offline (out of MVP).
-- No schema changes for autosave.
+**New**
+- `src/components/audit/InlinePhotoCapture.tsx`
 
----
+**Edited**
+- `src/components/audit/StepRoof.tsx`
+- `src/components/audit/AppliancePicker.tsx`
+- `src/components/audit/StepGenerator.tsx`
+- `src/components/audit/StepClient.tsx`
+- `src/components/audit/StepGrid.tsx`
+- `src/components/audit/StepAppliances.tsx`
+- `src/components/audit/ApplianceCard.tsx`
+- `src/components/audit/StepPhotos.tsx`
+- `src/lib/audit-constants.ts`
 
-## Technical Details
-
-**New files**
-- `src/routes/_admin.tsx`
-- `src/routes/_admin/admin.index.tsx`
-- `src/routes/_admin/admin.audits.$id.tsx`
-- `src/lib/admin.functions.ts`
-- `src/lib/draft-buffer.ts` (hook + localStorage helpers + online listener)
-- One migration: none required (roles + reviews tables already exist). A separate manual SQL snippet will be shown so the user can promote their own account to admin.
-
-**Edited files**
-- `src/components/audit/WizardChrome.tsx` — accept `saveStatus` prop, render indicator.
-- Each `Step*.tsx` — wire `useAutosave` and local-draft hydration.
-- `src/routes/index.tsx` and `src/routes/my-audits.tsx` — conditional "Admin Dashboard" link.
-- `src/routeTree.gen.ts` — regenerated automatically by the router plugin.
-
-**Admin promotion (run once after deploy, from Cloud SQL):**
-```text
-insert into public.user_roles (user_id, role)
-select id, 'admin' from auth.users where email = 'you@example.com'
-on conflict do nothing;
-```
-
----
+No DB migrations needed.
 
 ## Open question
 
-Should the admin dashboard list **all audits including drafts**, or only **submitted+ audits** (submitted / needs_clarification / approved / rejected / uploaded)? Drafts are noisy but useful for spotting electricians who started but never finished. Default in this plan: show everything with a status filter defaulting to "Submitted+".
+For Car park / Ground mount areas, photos will be captured **inside** their detail cards on Step 5 so each area's data and evidence stay together. Say the word if you'd rather have them as separate cards lower in the step.

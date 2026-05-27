@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WizardChrome } from "./WizardChrome";
+import { InlinePhotoCapture } from "./InlinePhotoCapture";
 import { BUSINESS_TYPES, SITE_CONTACT_ROLES } from "@/lib/audit-constants";
 import { toast } from "sonner";
 import { useAutosave, pickHydration, clearLocal } from "@/lib/draft-buffer";
@@ -113,6 +114,10 @@ export function StepClient({ auditId }: { auditId: string }) {
           placeholder="Anything the client mentioned — concerns, hours of operation, expansion plans…"
           rows={4}
         />
+      </section>
+
+      <section className="eb-card">
+        <InlinePhotoCapture auditId={auditId} category="front_of_business" label="Front of business photo" required />
       </section>
     </WizardChrome>
   );

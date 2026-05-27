@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WizardChrome } from "./WizardChrome";
+import { InlinePhotoCapture } from "./InlinePhotoCapture";
 import {
   INSTALLATION_AREAS, ROOF_MATERIALS, ROOF_CONDITIONS,
   ROOF_ACCESS, ROOF_DIRECTIONS, SHADING_OPTIONS,
@@ -59,6 +60,8 @@ const empty: F = {
   shading_concerns: [], unsafe_roof_flag: false, roof_follow_up_required: false,
 };
 
+const distanceKey = (a: string, b: string) => `${a} → ${b}`;
+
 export function StepRoof({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -71,10 +74,10 @@ export function StepRoof({ auditId }: { auditId: string }) {
       const { data } = await supabase.from("roof_site_info").select("*").eq("audit_id", auditId).maybeSingle();
       if (data) setF({
         proposed_installation_area: data.proposed_installation_area ?? "",
-        proposed_installation_areas: (data as any).proposed_installation_areas ?? [],
+        proposed_installation_areas: (data as any).proposed_installation_areas ?? (data.proposed_installation_area ? [data.proposed_installation_area] : []),
         proposed_inverter_battery_location: data.proposed_inverter_battery_location ?? "",
-        car_park_details: ((data as any).car_park_details as AreaDetails) ?? emptyAreaDetails,
-        ground_mount_details: ((data as any).ground_mount_details as AreaDetails) ?? emptyAreaDetails,
+        car_park_details: ((data as any).car_park_details && Object.keys((data as any).car_park_details).length ? (data as any).car_park_details : emptyAreaDetails) as AreaDetails,
+        ground_mount_details: ((data as any).ground_mount_details && Object.keys((data as any).ground_mount_details).length ? (data as any).ground_mount_details : emptyAreaDetails) as AreaDetails,
         installation_area_distances: ((data as any).installation_area_distances as Record<string, number | null>) ?? {},
         roof_material: data.roof_material ?? "",
         roof_condition: data.roof_condition ?? "",
@@ -93,14 +96,41 @@ export function StepRoof({ auditId }: { auditId: string }) {
   }, [auditId]);
 
   const set = <K extends keyof F>(k: K, v: F[K]) => setF((p) => ({ ...p, [k]: v }));
+
+  const toggleArea = (area: string) => {
+    setF((p) => {
+      const has = p.proposed_installation_areas.includes(area);
+      const next = has ? p.proposed_installation_areas.filter((x) => x !== area) : [...p.proposed_installation_areas, area];
+      return { ...p, proposed_installation_areas: next, proposed_installation_area: next[0] ?? "" };
+    });
+  };
+
   const toggleShading = (val: string) => {
     setF((p) => ({
       ...p,
-      shading_concerns: p.shading_concerns.includes(val)
-        ? p.shading_concerns.filter((x) => x !== val)
-        : [...p.shading_concerns, val],
+      shading_concerns: p.shading_concerns.includes(val) ? p.shading_concerns.filter((x) => x !== val) : [...p.shading_concerns, val],
     }));
   };
+
+  const setAreaDetail = <K extends keyof AreaDetails>(area: "car_park_details" | "ground_mount_details", key: K, v: AreaDetails[K]) => {
+    setF((p) => ({ ...p, [area]: { ...p[area], [key]: v } }));
+  };
+
+  const setDistance = (from: string, to: string, v: number | null) => {
+    setF((p) => ({ ...p, installation_area_distances: { ...p.installation_area_distances, [distanceKey(from, to)]: v } }));
+  };
+
+  const selected = f.proposed_installation_areas;
+  const showRoof = selected.includes("Roof");
+  const showCarPark = selected.includes("Car park / canopy");
+  const showGround = selected.includes("Ground mount");
+
+  const distancePairs = useMemo(() => {
+    if (selected.length < 2) return [] as Array<{ from: string; to: string }>;
+    const pairs: Array<{ from: string; to: string }> = [];
+    selected.forEach((from) => selected.forEach((to) => { if (from !== to) pairs.push({ from, to }); }));
+    return pairs;
+  }, [selected]);
 
   async function save() {
     setSaving(true);
@@ -119,69 +149,153 @@ export function StepRoof({ auditId }: { auditId: string }) {
     <WizardChrome auditId={auditId} stepNum={5} saving={saving} onNext={save}>
       <section className="eb-card space-y-4">
         <div>
-          <label className="eb-field-label">Proposed installation area</label>
-          <Select value={f.proposed_installation_area} onValueChange={(v) => set("proposed_installation_area", v)}>
-            <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-            <SelectContent>{INSTALLATION_AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
-          </Select>
+          <label className="eb-field-label">Proposed installation area(s)</label>
+          <p className="text-xs text-muted-foreground mb-2">Select all that apply.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {INSTALLATION_AREAS.map((a) => (
+              <label key={a} className="flex items-center gap-2 text-sm rounded-lg border border-border px-3 py-2">
+                <Checkbox checked={selected.includes(a)} onCheckedChange={() => toggleArea(a)} />
+                {a}
+              </label>
+            ))}
+          </div>
         </div>
         <div>
           <label className="eb-field-label">Proposed inverter / battery location</label>
           <Input value={f.proposed_inverter_battery_location} onChange={(e) => set("proposed_inverter_battery_location", e.target.value)} placeholder="e.g. inside store room" />
         </div>
+        <InlinePhotoCapture auditId={auditId} category="inverter_location" label="Inverter / battery location photo" required />
       </section>
 
-      <section className="eb-card space-y-4">
-        <p className="text-sm font-medium">Roof details</p>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="eb-field-label">Material</label>
-            <Select value={f.roof_material} onValueChange={(v) => set("roof_material", v)}>
-              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>{ROOF_MATERIALS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-            </Select>
+      {showRoof && (
+        <section className="eb-card space-y-4">
+          <p className="text-sm font-medium">Roof details</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="eb-field-label">Material</label>
+              <Select value={f.roof_material} onValueChange={(v) => set("roof_material", v)}>
+                <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>{ROOF_MATERIALS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="eb-field-label">Condition</label>
+              <Select value={f.roof_condition} onValueChange={(v) => set("roof_condition", v)}>
+                <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>{ROOF_CONDITIONS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="eb-field-label">Direction (faces)</label>
+              <Select value={f.roof_direction} onValueChange={(v) => set("roof_direction", v)}>
+                <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>{ROOF_DIRECTIONS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="eb-field-label">Can you safely access?</label>
+              <Select value={f.roof_access_possible} onValueChange={(v) => set("roof_access_possible", v)}>
+                <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>{ROOF_ACCESS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
           </div>
           <div>
-            <label className="eb-field-label">Condition</label>
-            <Select value={f.roof_condition} onValueChange={(v) => set("roof_condition", v)}>
-              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>{ROOF_CONDITIONS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-            </Select>
+            <label className="eb-field-label">Usable roof area (m²)</label>
+            <Input type="number" inputMode="decimal" value={f.usable_roof_area_sqm ?? ""} onChange={(e) => set("usable_roof_area_sqm", num(e.target.value))} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="eb-field-label">Panels → inverter (m)</label>
+              <Input type="number" inputMode="decimal" value={f.distance_panels_to_inverter_m ?? ""} onChange={(e) => set("distance_panels_to_inverter_m", num(e.target.value))} />
+            </div>
+            <div>
+              <label className="eb-field-label">Inverter → DB (m)</label>
+              <Input type="number" inputMode="decimal" value={f.distance_inverter_to_db_m ?? ""} onChange={(e) => set("distance_inverter_to_db_m", num(e.target.value))} />
+            </div>
           </div>
           <div>
-            <label className="eb-field-label">Direction (faces)</label>
-            <Select value={f.roof_direction} onValueChange={(v) => set("roof_direction", v)}>
-              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>{ROOF_DIRECTIONS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-            </Select>
+            <label className="eb-field-label">Access notes</label>
+            <Textarea rows={2} value={f.roof_access_notes} onChange={(e) => set("roof_access_notes", e.target.value)} />
+          </div>
+          <InlinePhotoCapture auditId={auditId} category="roof" label="Roof photo" required />
+        </section>
+      )}
+
+      {showCarPark && (
+        <section className="eb-card space-y-4">
+          <p className="text-sm font-medium">Car park / canopy details</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="eb-field-label">Usable area (m²)</label>
+              <Input type="number" inputMode="decimal" value={f.car_park_details.usable_area_sqm ?? ""} onChange={(e) => setAreaDetail("car_park_details", "usable_area_sqm", num(e.target.value))} />
+            </div>
+            <div>
+              <label className="eb-field-label">Typical cars parked</label>
+              <Input type="number" inputMode="numeric" value={f.car_park_details.typical_cars_parked ?? ""} onChange={(e) => setAreaDetail("car_park_details", "typical_cars_parked", num(e.target.value))} />
+            </div>
           </div>
           <div>
-            <label className="eb-field-label">Can you safely access?</label>
-            <Select value={f.roof_access_possible} onValueChange={(v) => set("roof_access_possible", v)}>
-              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>{ROOF_ACCESS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div>
-          <label className="eb-field-label">Usable roof area (m²)</label>
-          <Input type="number" inputMode="decimal" value={f.usable_roof_area_sqm ?? ""} onChange={(e) => set("usable_roof_area_sqm", num(e.target.value))} />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="eb-field-label">Panels → inverter (m)</label>
-            <Input type="number" inputMode="decimal" value={f.distance_panels_to_inverter_m ?? ""} onChange={(e) => set("distance_panels_to_inverter_m", num(e.target.value))} />
+            <label className="eb-field-label">Position relative to building</label>
+            <Input value={f.car_park_details.position_relative_to_building} onChange={(e) => setAreaDetail("car_park_details", "position_relative_to_building", e.target.value)} placeholder="e.g. east side of main building" />
           </div>
           <div>
-            <label className="eb-field-label">Inverter → DB (m)</label>
-            <Input type="number" inputMode="decimal" value={f.distance_inverter_to_db_m ?? ""} onChange={(e) => set("distance_inverter_to_db_m", num(e.target.value))} />
+            <label className="eb-field-label">Distance to inverter (m)</label>
+            <Input type="number" inputMode="decimal" value={f.car_park_details.distance_to_inverter_m ?? ""} onChange={(e) => setAreaDetail("car_park_details", "distance_to_inverter_m", num(e.target.value))} />
           </div>
-        </div>
-        <div>
-          <label className="eb-field-label">Access notes</label>
-          <Textarea rows={2} value={f.roof_access_notes} onChange={(e) => set("roof_access_notes", e.target.value)} />
-        </div>
-      </section>
+          <div>
+            <label className="eb-field-label">Shading affected</label>
+            <Textarea rows={2} value={f.car_park_details.shading_affected ?? ""} onChange={(e) => setAreaDetail("car_park_details", "shading_affected", e.target.value)} placeholder="Where and what causes shade" />
+          </div>
+          <div>
+            <label className="eb-field-label">Notes</label>
+            <Textarea rows={2} value={f.car_park_details.notes} onChange={(e) => setAreaDetail("car_park_details", "notes", e.target.value)} />
+          </div>
+          <InlinePhotoCapture auditId={auditId} category="car_park" label="Car park / canopy photo" required />
+        </section>
+      )}
+
+      {showGround && (
+        <section className="eb-card space-y-4">
+          <p className="text-sm font-medium">Ground mount details</p>
+          <div>
+            <label className="eb-field-label">Usable area (m²)</label>
+            <Input type="number" inputMode="decimal" value={f.ground_mount_details.usable_area_sqm ?? ""} onChange={(e) => setAreaDetail("ground_mount_details", "usable_area_sqm", num(e.target.value))} />
+          </div>
+          <div>
+            <label className="eb-field-label">Position relative to building</label>
+            <Input value={f.ground_mount_details.position_relative_to_building} onChange={(e) => setAreaDetail("ground_mount_details", "position_relative_to_building", e.target.value)} placeholder="e.g. behind generator house" />
+          </div>
+          <div>
+            <label className="eb-field-label">Distance to inverter (m)</label>
+            <Input type="number" inputMode="decimal" value={f.ground_mount_details.distance_to_inverter_m ?? ""} onChange={(e) => setAreaDetail("ground_mount_details", "distance_to_inverter_m", num(e.target.value))} />
+          </div>
+          <div>
+            <label className="eb-field-label">Notes</label>
+            <Textarea rows={2} value={f.ground_mount_details.notes} onChange={(e) => setAreaDetail("ground_mount_details", "notes", e.target.value)} />
+          </div>
+          <InlinePhotoCapture auditId={auditId} category="ground_mount" label="Ground mount area photo" required />
+        </section>
+      )}
+
+      {distancePairs.length > 0 && (
+        <section className="eb-card space-y-3">
+          <p className="text-sm font-medium">Distances between installation areas</p>
+          <p className="text-xs text-muted-foreground">Estimated distance (m) from each area to the others.</p>
+          <div className="space-y-2">
+            {distancePairs.map(({ from, to }) => (
+              <div key={`${from}->${to}`} className="grid grid-cols-[1fr_120px] items-center gap-3">
+                <label className="text-sm text-muted-foreground">From {from} to {to}</label>
+                <Input
+                  type="number" inputMode="decimal" placeholder="m"
+                  value={f.installation_area_distances[distanceKey(from, to)] ?? ""}
+                  onChange={(e) => setDistance(from, to, num(e.target.value))}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="eb-card space-y-3">
         <p className="text-sm font-medium">Shading concerns</p>
@@ -193,6 +307,7 @@ export function StepRoof({ auditId }: { auditId: string }) {
             </label>
           ))}
         </div>
+        <InlinePhotoCapture auditId={auditId} category="shading" label="Shading area photo" />
         <label className="flex items-center gap-2 text-sm pt-2 border-t border-border">
           <Checkbox checked={f.roof_follow_up_required} onCheckedChange={(v) => set("roof_follow_up_required", !!v)} />
           Needs follow-up roof visit
