@@ -83,7 +83,7 @@ export function StepGrid({ auditId }: { auditId: string }) {
     <WizardChrome auditId={auditId} stepNum={4} saving={saving} onNext={save} nextDisabled={!f.has_grid}>
       <section className="eb-card space-y-4">
         <div>
-          <label className="eb-field-label eb-required">Does the site have grid / NEPA?</label>
+          <label className="eb-field-label eb-required">Does the site have Grid/ PHCN / NEPA?</label>
           <Select value={f.has_grid} onValueChange={(v) => set("has_grid", v)}>
             <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
             <SelectContent>
