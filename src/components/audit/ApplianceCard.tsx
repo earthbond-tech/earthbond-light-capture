@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { calculateLoad, type LoadUnit } from "@/lib/audit-calculations";
 import { Trash2, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { InlinePhotoCapture } from "./InlinePhotoCapture";
 
 export interface LoadItem {
   id?: string;
@@ -28,9 +29,10 @@ interface Props {
   onChange: (next: LoadItem) => void;
   onRemove: () => void;
   defaultOpen?: boolean;
+  auditId?: string;
 }
 
-export function ApplianceCard({ item, onChange, onRemove, defaultOpen }: Props) {
+export function ApplianceCard({ item, onChange, onRemove, defaultOpen, auditId }: Props) {
   const [open, setOpen] = useState(!!defaultOpen);
 
   const calc = useMemo(
@@ -210,6 +212,29 @@ export function ApplianceCard({ item, onChange, onRemove, defaultOpen }: Props) 
               {calc.review_reason}
             </div>
           )}
+
+          {auditId && item.id && (
+            <div className="space-y-2 pt-2 border-t border-border">
+              <InlinePhotoCapture
+                auditId={auditId}
+                loadItemId={item.id}
+                category="appliance"
+                label="Photo of appliance"
+                required
+                compact
+              />
+              <InlinePhotoCapture
+                auditId={auditId}
+                loadItemId={item.id}
+                category="appliance_nameplate"
+                label="Photo of nameplate"
+                required
+                compact
+              />
+            </div>
+          )}
+
+
 
           <Button variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={onRemove}>
             <Trash2 className="size-4 mr-2" /> Remove appliance
