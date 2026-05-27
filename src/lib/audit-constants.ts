@@ -66,7 +66,7 @@ export const REQUIRED_MEDIA_CATEGORIES: MediaCategory[] = [
   { key: "ats", label: "ATS", requiredIfEquipment: "ATS" },
   { key: "autostart", label: "Autostart", requiredIfEquipment: "Autostart" },
   { key: "other_equipment", label: "Other power equipment", requiredIfEquipment: "Other" },
-  { key: "cable_route", label: "Cable route / distance path" },
+  { key: "cable_route", label: "Proposed Cable Route/ Path" },
   { key: "other", label: "Other site evidence" },
 ];
 
