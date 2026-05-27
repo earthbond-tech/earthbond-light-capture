@@ -227,9 +227,14 @@ export const getAuditCsvAdmin = createServerFn({ method: "POST" })
       ["Generator size", g.generator_size ? `${g.generator_size} ${g.generator_size_unit ?? ""}` : ""],
       ["Has grid", gr.has_grid],
       ["Roof material", r.roof_material],
+      ["Roof slope (degrees)", r.roof_slope_degrees],
+      ["No. of building floors", r.number_of_building_floors],
       ["Appliance count", loads.length],
       ["Total connected kW", totalKw.toFixed(3)],
       ["Total daily kWh", totalKwh.toFixed(2)],
+      ["Solar daily kWh (proposed for solar)", solarKwh.toFixed(2)],
+      ["Backup load kW (critical)", backupKw.toFixed(3)],
+      ["Backup energy kWh (critical)", backupKwh.toFixed(2)],
       ["Media count", media.length],
     ];
     const applianceHeader = [
