@@ -235,17 +235,18 @@ export function StepRoof({ auditId }: { auditId: string }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="eb-field-label">Panels → inverter (m)</label>
+              <label className="eb-field-label">Distance from Panels to Inverter (m)</label>
               <Input type="number" inputMode="decimal" value={f.distance_panels_to_inverter_m ?? ""} onChange={(e) => set("distance_panels_to_inverter_m", num(e.target.value))} />
             </div>
             <div>
-              <label className="eb-field-label">Inverter → DB (m)</label>
+              <label className="eb-field-label">Distance from Inverter to DB (m)</label>
               <Input type="number" inputMode="decimal" value={f.distance_inverter_to_db_m ?? ""} onChange={(e) => set("distance_inverter_to_db_m", num(e.target.value))} />
             </div>
           </div>
+          <CrossDistanceFields currentArea="Roof" />
           <div>
-            <label className="eb-field-label">Access notes</label>
-            <Textarea rows={2} value={f.roof_access_notes} onChange={(e) => set("roof_access_notes", e.target.value)} />
+            <label className="eb-field-label">Notes</label>
+            <Textarea rows={2} value={f.roof_access_notes} onChange={(e) => set("roof_access_notes", e.target.value)} placeholder="Access via stairs or requires scaffolding to reach roof or roof requires sealing before installation" />
           </div>
           <InlinePhotoCapture auditId={auditId} category="roof" label="Roof photo" required />
         </section>
