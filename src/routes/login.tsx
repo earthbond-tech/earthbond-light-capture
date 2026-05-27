@@ -53,6 +53,20 @@ function Login() {
     }
   }
 
+  async function signInWithGoogle() {
+    setBusy(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin + "/",
+      });
+      if (result.error) throw result.error;
+    } catch (e: any) {
+      toast.error(e.message ?? "Could not sign in with Google");
+      setBusy(false);
+    }
+  }
+
+
   return (
     <div className="eb-shell px-5 py-10">
       <Link to="/" className="flex items-center gap-2 text-primary">
