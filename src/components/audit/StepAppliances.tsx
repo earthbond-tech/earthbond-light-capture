@@ -37,24 +37,23 @@ export function StepAppliances({ auditId }: { auditId: string }) {
   const totalKw = items.reduce((s, i) => s + (i.calculated_total_connected_kw ?? 0), 0);
   const totalKwh = items.reduce((s, i) => s + (i.calculated_daily_kwh ?? 0), 0);
 
-  function addFromLibrary(a: { name: string; type: string; defaultLoadW?: number }) {
-    const tmpId = `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const newItem: Row = {
-      id: tmpId,
+  async function addFromLibrary(a: { name: string; type: string; defaultLoadW?: number }) {
+    const draft = {
+      audit_id: auditId,
       appliance_name: a.name,
       appliance_type: a.type,
       quantity: 1,
       unit_load: a.defaultLoadW ?? null,
       load_unit: a.defaultLoadW ? "W" : null,
-      phase: null, voltage: null,
-      hours_used_per_day: null, days_used_per_week: null,
-      daytime_nighttime_usage: null,
-      proposed_for_solar: null, outage_priority: null,
-      notes: null,
-      _dirty: true, _new: true,
     };
+    const { data, error } = await supabase.from("load_items").insert(draft).select("*").single();
+    if (error) {
+      toast.error(error.message ?? "Could not add appliance");
+      return;
+    }
+    const newItem: Row = { ...(data as any) };
     setItems((arr) => [...arr, newItem]);
-    setOpenId(tmpId);
+    setOpenId(newItem.id!);
   }
 
   function updateItem(idx: number, next: Row) {
