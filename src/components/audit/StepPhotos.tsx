@@ -42,10 +42,11 @@ export function StepPhotos({ auditId }: { auditId: string }) {
 
   const categories = REQUIRED_MEDIA_CATEGORIES.map((c) => ({
     ...c,
-    isRequired:
+    isRequired: !!(
       c.required ||
       (c.requiredIfGenerator && hasGenerator) ||
-      (c.requiredIfArea && areas.includes(c.requiredIfArea)),
+      (c.requiredIfArea && areas.includes(c.requiredIfArea))
+    ),
   }));
   const missingRequired = categories.filter((c) => c.isRequired && !(counts[c.key] > 0));
   const leftover = categories.filter((c) => !INLINE_CATEGORIES.has(c.key));
