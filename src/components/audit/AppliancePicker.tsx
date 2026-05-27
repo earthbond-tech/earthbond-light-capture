@@ -35,7 +35,7 @@ export function AppliancePicker({ onPick }: Props) {
           <Plus className="size-4 mr-2" /> Add appliance
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md w-[95vw] max-h-[85vh] flex flex-col p-0 gap-0">
+      <DialogContent className="max-w-md w-[95vw] max-h-[70vh] flex flex-col p-0 gap-0 top-4 translate-y-0 sm:top-[10%] sm:translate-y-0">
         <DialogHeader className="p-4 border-b border-border">
           <DialogTitle>Add appliance</DialogTitle>
         </DialogHeader>
