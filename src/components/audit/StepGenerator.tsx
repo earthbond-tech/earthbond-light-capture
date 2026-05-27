@@ -309,8 +309,10 @@ export function StepGenerator({ auditId }: { auditId: string }) {
             <InlinePhotoCapture
               auditId={auditId}
               category="generator_nameplate"
-              label="Generator Nameplate & Screen (if available)"
+              label="Generator Nameplate & Screen"
+              required
             />
+
           </section>
         </>
       )}
