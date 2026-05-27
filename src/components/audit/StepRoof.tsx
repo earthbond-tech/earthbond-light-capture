@@ -236,10 +236,21 @@ export function StepRoof({ auditId }: { auditId: string }) {
               </Select>
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="eb-field-label">Roof Slope (degrees)</label>
+              <Input type="number" inputMode="decimal" value={f.roof_slope_degrees ?? ""} onChange={(e) => set("roof_slope_degrees", num(e.target.value))} />
+            </div>
+            <div>
+              <label className="eb-field-label">No. of Building Floors</label>
+              <Input type="number" inputMode="numeric" value={f.number_of_building_floors ?? ""} onChange={(e) => set("number_of_building_floors", num(e.target.value))} />
+            </div>
+          </div>
           <div>
             <label className="eb-field-label">Usable roof area (m²)</label>
             <Input type="number" inputMode="decimal" value={f.usable_roof_area_sqm ?? ""} onChange={(e) => set("usable_roof_area_sqm", num(e.target.value))} />
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="eb-field-label">Distance from Panels to Inverter (m)</label>
