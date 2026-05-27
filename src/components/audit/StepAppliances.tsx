@@ -122,6 +122,7 @@ export function StepAppliances({ auditId }: { auditId: string }) {
           <ApplianceCard
             key={it.id ?? idx}
             item={it}
+            auditId={auditId}
             defaultOpen={openId === it.id}
             onChange={(next) => updateItem(idx, next as Row)}
             onRemove={() => removeItem(idx)}
