@@ -107,19 +107,36 @@ export function StepAppliances({ auditId }: { auditId: string }) {
 
   return (
     <WizardChrome auditId={auditId} stepNum={6} saving={saving} onNext={saveAndContinue}>
-      <div className="eb-card flex items-center gap-3 bg-accent border-accent">
-        <div className="size-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
-          <Zap className="size-5" />
+      <div className="eb-card bg-accent border-accent space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="size-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
+            <Zap className="size-5" />
+          </div>
+          <div className="flex-1">
+            <p className="text-xs text-muted-foreground">Total connected load</p>
+            <p className="text-lg font-semibold">{totalKw.toFixed(2)} kW</p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Daily energy</p>
+            <p className="text-lg font-semibold">{totalKwh.toFixed(1)} kWh</p>
+          </div>
         </div>
-        <div className="flex-1">
-          <p className="text-xs text-muted-foreground">Total connected load</p>
-          <p className="text-lg font-semibold">{totalKw.toFixed(2)} kW</p>
-        </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Daily energy</p>
-          <p className="text-lg font-semibold">{totalKwh.toFixed(1)} kWh</p>
+        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border/50">
+          <div>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Solar kWh</p>
+            <p className="text-sm font-semibold">{solarKwh.toFixed(1)}</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Backup load</p>
+            <p className="text-sm font-semibold">{backupKw.toFixed(2)} kW</p>
+          </div>
+          <div>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Backup energy</p>
+            <p className="text-sm font-semibold">{backupKwh.toFixed(1)} kWh</p>
+          </div>
         </div>
       </div>
+
 
       {items.length === 0 && (
         <div className="eb-card text-sm text-muted-foreground text-center py-8">
