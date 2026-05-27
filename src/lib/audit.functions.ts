@@ -171,6 +171,8 @@ export const getAuditCsv = createServerFn({ method: "POST" })
       ["Roof direction", r.roof_direction],
       ["Safe access", r.roof_access_possible],
       ["Usable area (m²)", r.usable_roof_area_sqm],
+      ["Roof slope (degrees)", r.roof_slope_degrees],
+      ["No. of building floors", r.number_of_building_floors],
       ["Panels → inverter (m)", r.distance_panels_to_inverter_m],
       ["Inverter → DB (m)", r.distance_inverter_to_db_m],
       ["Shading", Array.isArray(r.shading_concerns) ? r.shading_concerns.join("; ") : ""],
@@ -179,6 +181,9 @@ export const getAuditCsv = createServerFn({ method: "POST" })
       ["Appliance count", loads.length],
       ["Total connected (kW)", totalKw.toFixed(3)],
       ["Total daily (kWh)", totalKwh.toFixed(2)],
+      ["Solar daily (kWh) — proposed for solar", solarKwh.toFixed(2)],
+      ["Backup load (kW) — critical appliances", backupKw.toFixed(3)],
+      ["Backup energy (kWh) — critical appliances", backupKwh.toFixed(2)],
       ["Media count", media.length],
     ];
 
