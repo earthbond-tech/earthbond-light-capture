@@ -197,10 +197,10 @@ export function StepRoof({ auditId }: { auditId: string }) {
           </div>
         </div>
         <div>
-          <label className="eb-field-label">Proposed inverter / battery location</label>
+          <label className="eb-field-label">Proposed Inverter / Battery Location</label>
           <Input value={f.proposed_inverter_battery_location} onChange={(e) => set("proposed_inverter_battery_location", e.target.value)} placeholder="e.g. inside store room" />
         </div>
-        <InlinePhotoCapture auditId={auditId} category="inverter_location" label="Inverter / battery location photo" required />
+        <InlinePhotoCapture auditId={auditId} category="inverter_location" label={"Proposed Inverter / Battery location photo\n*"} required />
       </section>
 
       {showRoof && (
