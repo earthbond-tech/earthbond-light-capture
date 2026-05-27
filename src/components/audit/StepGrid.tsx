@@ -140,7 +140,7 @@ export function StepGrid({ auditId }: { auditId: string }) {
 
       <section className="eb-card space-y-3">
         <p className="text-sm font-medium">Electrical photos</p>
-        <InlinePhotoCapture auditId={auditId} category="db_board" label="DB board / electrical panel" required />
+        <InlinePhotoCapture auditId={auditId} category="db_board" label="Picture of Distribution Box / Electrical Panel(s)" required />
         <InlinePhotoCapture auditId={auditId} category="meter_area" label="Meter area" />
       </section>
 
