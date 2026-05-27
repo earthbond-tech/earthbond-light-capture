@@ -94,6 +94,8 @@ export function StepRoof({ auditId }: { auditId: string }) {
         roof_access_possible: data.roof_access_possible ?? "",
         roof_access_notes: data.roof_access_notes ?? "",
         usable_roof_area_sqm: data.usable_roof_area_sqm,
+        roof_slope_degrees: data.roof_slope_degrees,
+        number_of_building_floors: (data as any).number_of_building_floors ?? null,
         distance_panels_to_inverter_m: data.distance_panels_to_inverter_m,
         distance_inverter_to_db_m: data.distance_inverter_to_db_m,
         shading_concerns: data.shading_concerns ?? [],
