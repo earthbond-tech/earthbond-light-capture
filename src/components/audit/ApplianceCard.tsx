@@ -213,6 +213,29 @@ export function ApplianceCard({ item, onChange, onRemove, defaultOpen, auditId }
             </div>
           )}
 
+          {auditId && item.id && (
+            <div className="space-y-2 pt-2 border-t border-border">
+              <InlinePhotoCapture
+                auditId={auditId}
+                loadItemId={item.id}
+                category="appliance"
+                label="Photo of appliance"
+                required
+                compact
+              />
+              <InlinePhotoCapture
+                auditId={auditId}
+                loadItemId={item.id}
+                category="appliance"
+                label="Photo of nameplate"
+                required
+                compact
+              />
+            </div>
+          )}
+
+
+
           <Button variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={onRemove}>
             <Trash2 className="size-4 mr-2" /> Remove appliance
           </Button>
