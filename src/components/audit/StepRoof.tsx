@@ -58,6 +58,7 @@ const empty: F = {
   car_park_details: emptyAreaDetails, ground_mount_details: emptyAreaDetails, installation_area_distances: {},
   roof_material: "", roof_condition: "", roof_direction: "", roof_access_possible: "",
   roof_access_notes: "", usable_roof_area_sqm: null,
+  roof_slope_degrees: null, number_of_building_floors: null,
   distance_panels_to_inverter_m: null, distance_inverter_to_db_m: null,
   shading_concerns: [], unsafe_roof_flag: false, roof_follow_up_required: false,
 };
