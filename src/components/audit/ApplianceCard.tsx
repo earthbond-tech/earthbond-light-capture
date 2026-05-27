@@ -29,9 +29,10 @@ interface Props {
   onChange: (next: LoadItem) => void;
   onRemove: () => void;
   defaultOpen?: boolean;
+  auditId?: string;
 }
 
-export function ApplianceCard({ item, onChange, onRemove, defaultOpen }: Props) {
+export function ApplianceCard({ item, onChange, onRemove, defaultOpen, auditId }: Props) {
   const [open, setOpen] = useState(!!defaultOpen);
 
   const calc = useMemo(
