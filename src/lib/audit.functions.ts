@@ -154,7 +154,7 @@ export const getAuditCsv = createServerFn({ method: "POST" })
       ["Fuel price unknown", g.fuel_price_unknown],
       ["Monthly generator spend (₦)", g.monthly_generator_spend_ngn],
       ["Generator spend unknown", g.generator_spend_unknown],
-      ["Has grid", gr.has_grid],
+      ["Has Grid/ PHCN / NEPA", gr.has_grid],
       ["Grid reliability", gr.grid_reliability],
       ["Grid hours/day", gr.grid_hours_per_day],
       ["Grid hours unknown", gr.grid_hours_unknown],

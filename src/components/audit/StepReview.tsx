@@ -155,7 +155,7 @@ export function StepReview({ auditId }: { auditId: string }) {
       ] as [string, any][] : [["Has generator", gen?.has_generator || "—"]] as [string, any][],
     },
     {
-      key: "grid", step: 4, title: "Grid / NEPA",
+      key: "grid", step: 4, title: "Grid/ PHCN / NEPA",
       ok: !!grid?.has_grid,
       summary: grid?.has_grid === "yes" ? `Yes — ${grid.grid_reliability || "?"}` : (grid?.has_grid || "—"),
       rows: grid?.has_grid === "yes" ? [

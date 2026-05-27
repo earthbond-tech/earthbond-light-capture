@@ -75,7 +75,7 @@ export const STEPS = [
   { key: "client", title: "Client & Site Contact", num: 1 },
   { key: "location", title: "Location & GPS", num: 2 },
   { key: "generator", title: "Generator Information", num: 3 },
-  { key: "grid", title: "Grid / NEPA Information", num: 4 },
+  { key: "grid", title: "Grid/ PHCN / NEPA Information", num: 4 },
   { key: "roof", title: "Roof & Installation Area", num: 5 },
   { key: "appliances", title: "Appliance / Load Capture", num: 6 },
   { key: "photos", title: "Photos & Videos", num: 7 },
