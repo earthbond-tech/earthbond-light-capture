@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -60,7 +60,13 @@ const empty: F = {
   shading_concerns: [], unsafe_roof_flag: false, roof_follow_up_required: false,
 };
 
-const distanceKey = (a: string, b: string) => `${a} → ${b}`;
+const distanceKey = (a: string, b: string) => [a, b].sort().join("|");
+const legacyDistanceKey = (a: string, b: string) => `${a} → ${b}`;
+const AREA_SHORT: Record<string, string> = {
+  "Roof": "Roof",
+  "Ground mount": "Ground Mount",
+  "Car park / canopy": "Car Park",
+};
 
 export function StepRoof({ auditId }: { auditId: string }) {
   const navigate = useNavigate();
@@ -116,8 +122,19 @@ export function StepRoof({ auditId }: { auditId: string }) {
     setF((p) => ({ ...p, [area]: { ...p[area], [key]: v } }));
   };
 
-  const setDistance = (from: string, to: string, v: number | null) => {
-    setF((p) => ({ ...p, installation_area_distances: { ...p.installation_area_distances, [distanceKey(from, to)]: v } }));
+  const getCrossDistance = (a: string, b: string): number | null => {
+    const d = f.installation_area_distances;
+    return (d[distanceKey(a, b)] ?? d[legacyDistanceKey(a, b)] ?? d[legacyDistanceKey(b, a)] ?? null) as number | null;
+  };
+
+  const setCrossDistance = (a: string, b: string, v: number | null) => {
+    setF((p) => {
+      const next = { ...p.installation_area_distances };
+      delete next[legacyDistanceKey(a, b)];
+      delete next[legacyDistanceKey(b, a)];
+      next[distanceKey(a, b)] = v;
+      return { ...p, installation_area_distances: next };
+    });
   };
 
   const selected = f.proposed_installation_areas;
@@ -125,12 +142,24 @@ export function StepRoof({ auditId }: { auditId: string }) {
   const showCarPark = selected.includes("Car park / canopy");
   const showGround = selected.includes("Ground mount");
 
-  const distancePairs = useMemo(() => {
-    if (selected.length < 2) return [] as Array<{ from: string; to: string }>;
-    const pairs: Array<{ from: string; to: string }> = [];
-    selected.forEach((from) => selected.forEach((to) => { if (from !== to) pairs.push({ from, to }); }));
-    return pairs;
-  }, [selected]);
+  const CrossDistanceFields = ({ currentArea }: { currentArea: string }) => {
+    const others = selected.filter((a) => a !== currentArea);
+    if (others.length === 0) return null;
+    return (
+      <div className={others.length > 1 ? "grid grid-cols-2 gap-3" : ""}>
+        {others.map((other) => (
+          <div key={other}>
+            <label className="eb-field-label">Distance to {AREA_SHORT[other] ?? other} (m)</label>
+            <Input
+              type="number" inputMode="decimal"
+              value={getCrossDistance(currentArea, other) ?? ""}
+              onChange={(e) => setCrossDistance(currentArea, other, num(e.target.value))}
+            />
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   async function save() {
     setSaving(true);
@@ -206,17 +235,18 @@ export function StepRoof({ auditId }: { auditId: string }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="eb-field-label">Panels → inverter (m)</label>
+              <label className="eb-field-label">Distance from Panels to Inverter (m)</label>
               <Input type="number" inputMode="decimal" value={f.distance_panels_to_inverter_m ?? ""} onChange={(e) => set("distance_panels_to_inverter_m", num(e.target.value))} />
             </div>
             <div>
-              <label className="eb-field-label">Inverter → DB (m)</label>
+              <label className="eb-field-label">Distance from Inverter to DB (m)</label>
               <Input type="number" inputMode="decimal" value={f.distance_inverter_to_db_m ?? ""} onChange={(e) => set("distance_inverter_to_db_m", num(e.target.value))} />
             </div>
           </div>
+          <CrossDistanceFields currentArea="Roof" />
           <div>
-            <label className="eb-field-label">Access notes</label>
-            <Textarea rows={2} value={f.roof_access_notes} onChange={(e) => set("roof_access_notes", e.target.value)} />
+            <label className="eb-field-label">Notes</label>
+            <Textarea rows={2} value={f.roof_access_notes} onChange={(e) => set("roof_access_notes", e.target.value)} placeholder="Access via stairs or requires scaffolding to reach roof or roof requires sealing before installation" />
           </div>
           <InlinePhotoCapture auditId={auditId} category="roof" label="Roof photo" required />
         </section>
@@ -231,7 +261,7 @@ export function StepRoof({ auditId }: { auditId: string }) {
               <Input type="number" inputMode="decimal" value={f.car_park_details.usable_area_sqm ?? ""} onChange={(e) => setAreaDetail("car_park_details", "usable_area_sqm", num(e.target.value))} />
             </div>
             <div>
-              <label className="eb-field-label">Typical cars parked</label>
+              <label className="eb-field-label">Capacity (no. of cars)</label>
               <Input type="number" inputMode="numeric" value={f.car_park_details.typical_cars_parked ?? ""} onChange={(e) => setAreaDetail("car_park_details", "typical_cars_parked", num(e.target.value))} />
             </div>
           </div>
@@ -243,6 +273,7 @@ export function StepRoof({ auditId }: { auditId: string }) {
             <label className="eb-field-label">Distance to inverter (m)</label>
             <Input type="number" inputMode="decimal" value={f.car_park_details.distance_to_inverter_m ?? ""} onChange={(e) => setAreaDetail("car_park_details", "distance_to_inverter_m", num(e.target.value))} />
           </div>
+          <CrossDistanceFields currentArea="Car park / canopy" />
           <div>
             <label className="eb-field-label">Shading affected</label>
             <Textarea rows={2} value={f.car_park_details.shading_affected ?? ""} onChange={(e) => setAreaDetail("car_park_details", "shading_affected", e.target.value)} placeholder="Where and what causes shade" />
@@ -270,6 +301,7 @@ export function StepRoof({ auditId }: { auditId: string }) {
             <label className="eb-field-label">Distance to inverter (m)</label>
             <Input type="number" inputMode="decimal" value={f.ground_mount_details.distance_to_inverter_m ?? ""} onChange={(e) => setAreaDetail("ground_mount_details", "distance_to_inverter_m", num(e.target.value))} />
           </div>
+          <CrossDistanceFields currentArea="Ground mount" />
           <div>
             <label className="eb-field-label">Notes</label>
             <Textarea rows={2} value={f.ground_mount_details.notes} onChange={(e) => setAreaDetail("ground_mount_details", "notes", e.target.value)} />
@@ -278,24 +310,6 @@ export function StepRoof({ auditId }: { auditId: string }) {
         </section>
       )}
 
-      {distancePairs.length > 0 && (
-        <section className="eb-card space-y-3">
-          <p className="text-sm font-medium">Distances between installation areas</p>
-          <p className="text-xs text-muted-foreground">Estimated distance (m) from each area to the others.</p>
-          <div className="space-y-2">
-            {distancePairs.map(({ from, to }) => (
-              <div key={`${from}->${to}`} className="grid grid-cols-[1fr_120px] items-center gap-3">
-                <label className="text-sm text-muted-foreground">From {from} to {to}</label>
-                <Input
-                  type="number" inputMode="decimal" placeholder="m"
-                  value={f.installation_area_distances[distanceKey(from, to)] ?? ""}
-                  onChange={(e) => setDistance(from, to, num(e.target.value))}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="eb-card space-y-3">
         <p className="text-sm font-medium">Shading concerns</p>
