@@ -122,8 +122,19 @@ export function StepRoof({ auditId }: { auditId: string }) {
     setF((p) => ({ ...p, [area]: { ...p[area], [key]: v } }));
   };
 
-  const setDistance = (from: string, to: string, v: number | null) => {
-    setF((p) => ({ ...p, installation_area_distances: { ...p.installation_area_distances, [distanceKey(from, to)]: v } }));
+  const getCrossDistance = (a: string, b: string): number | null => {
+    const d = f.installation_area_distances;
+    return (d[distanceKey(a, b)] ?? d[legacyDistanceKey(a, b)] ?? d[legacyDistanceKey(b, a)] ?? null) as number | null;
+  };
+
+  const setCrossDistance = (a: string, b: string, v: number | null) => {
+    setF((p) => {
+      const next = { ...p.installation_area_distances };
+      delete next[legacyDistanceKey(a, b)];
+      delete next[legacyDistanceKey(b, a)];
+      next[distanceKey(a, b)] = v;
+      return { ...p, installation_area_distances: next };
+    });
   };
 
   const selected = f.proposed_installation_areas;
@@ -131,12 +142,24 @@ export function StepRoof({ auditId }: { auditId: string }) {
   const showCarPark = selected.includes("Car park / canopy");
   const showGround = selected.includes("Ground mount");
 
-  const distancePairs = useMemo(() => {
-    if (selected.length < 2) return [] as Array<{ from: string; to: string }>;
-    const pairs: Array<{ from: string; to: string }> = [];
-    selected.forEach((from) => selected.forEach((to) => { if (from !== to) pairs.push({ from, to }); }));
-    return pairs;
-  }, [selected]);
+  const CrossDistanceFields = ({ currentArea }: { currentArea: string }) => {
+    const others = selected.filter((a) => a !== currentArea);
+    if (others.length === 0) return null;
+    return (
+      <div className={others.length > 1 ? "grid grid-cols-2 gap-3" : ""}>
+        {others.map((other) => (
+          <div key={other}>
+            <label className="eb-field-label">Distance to {AREA_SHORT[other] ?? other} (m)</label>
+            <Input
+              type="number" inputMode="decimal"
+              value={getCrossDistance(currentArea, other) ?? ""}
+              onChange={(e) => setCrossDistance(currentArea, other, num(e.target.value))}
+            />
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   async function save() {
     setSaving(true);
