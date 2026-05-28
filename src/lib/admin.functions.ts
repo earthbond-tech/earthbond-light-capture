@@ -234,17 +234,10 @@ export const getAuditCsvAdmin = createServerFn({ method: "POST" })
       l.calculated_total_connected_kw, l.calculated_daily_kwh,
       l.proposed_for_solar, l.outage_priority, l.notes,
     ]);
-    const summaryCsv = toCsv([["Field", "Value"], ...summary]);
-    const fullCsv =
-      "Audit summary\r\n" + summaryCsv +
+    const csv =
+      "Audit summary\r\n" + toCsv([["Field", "Value"], ...summary]) +
       "\r\n\r\nAppliances\r\n" + toCsv([applianceHeader, ...applianceRows]) + "\r\n";
-    const summaryOnlyCsv = "Audit summary\r\n" + summaryCsv + "\r\n";
 
-    const base = a.audit_reference || `audit-${data.auditId.slice(0, 8)}`;
-    return {
-      files: [
-        { filename: `${base} - Full Audit Data.csv`, csv: fullCsv },
-        { filename: `${base} - Audit Summary.csv`, csv: summaryOnlyCsv },
-      ],
-    };
+    const filename = `${a.audit_reference || `audit-${data.auditId.slice(0, 8)}`}.csv`;
+    return { filename, csv };
   });

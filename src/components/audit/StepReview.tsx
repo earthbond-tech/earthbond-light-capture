@@ -12,19 +12,17 @@ import {
 import { toast } from "sonner";
 import { CheckCircle2, AlertTriangle, Pencil } from "lucide-react";
 
-async function downloadAuditCsv(fetchCsv: (args: { data: { auditId: string } }) => Promise<{ files: { filename: string; csv: string }[] }>, auditId: string) {
-  const { files } = await fetchCsv({ data: { auditId } });
-  for (const { filename, csv } of files) {
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+async function downloadAuditCsv(fetchCsv: (args: { data: { auditId: string } }) => Promise<{ filename: string; csv: string }>, auditId: string) {
+  const { filename, csv } = await fetchCsv({ data: { auditId } });
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 type Audit = {

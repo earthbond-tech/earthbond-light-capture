@@ -90,15 +90,13 @@ function AdminAudit() {
   async function downloadCsv() {
     setWorking("csv");
     try {
-      const { files } = await fetchCsv({ data: { auditId: id } });
-      for (const { filename, csv } of files) {
-        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url; link.download = filename;
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
+      const { filename, csv } = await fetchCsv({ data: { auditId: id } });
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = filename;
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e: any) {
       toast.error(e.message ?? "Download failed");
     } finally {
