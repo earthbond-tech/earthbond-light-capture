@@ -90,19 +90,22 @@ function AdminAudit() {
   async function downloadCsv() {
     setWorking("csv");
     try {
-      const { filename, csv } = await fetchCsv({ data: { auditId: id } });
-      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url; link.download = filename;
-      document.body.appendChild(link); link.click(); document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const { filename, csv, summaryFilename, summaryCsv } = await fetchCsv({ data: { auditId: id } });
+      for (const [name, body] of [[filename, csv], [summaryFilename, summaryCsv]] as const) {
+        const blob = new Blob(["\uFEFF" + body], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url; link.download = name;
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
     } catch (e: any) {
       toast.error(e.message ?? "Download failed");
     } finally {
       setWorking(null);
     }
   }
+
 
   if (loading) {
     return <div className="min-h-screen grid place-items-center text-muted-foreground"><Loader2 className="size-5 animate-spin" /></div>;
