@@ -208,6 +208,10 @@ export const getAuditCsv = createServerFn({ method: "POST" })
       "Audit summary\r\n" + summaryCsv +
       "\r\n\r\nAppliances\r\n" + appliancesCsv + "\r\n";
 
-    const filename = `${a.audit_reference || `audit-${auditId.slice(0, 8)}`}.csv`;
-    return { filename, csv };
+    const baseName = a.audit_reference || `audit-${auditId.slice(0, 8)}`;
+    const filename = `${baseName}.csv`;
+    const summaryFilename = `${baseName}-summary.csv`;
+    const summaryOnlyCsv = "Audit summary\r\n" + summaryCsv + "\r\n";
+    return { filename, csv, summaryFilename, summaryCsv: summaryOnlyCsv };
   });
+
