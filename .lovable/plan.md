@@ -1,37 +1,72 @@
-## Roof fields, appliance solar/backup totals, CSV export
+# Installer User Guide — DOCX
 
-### 1. StepRoof — add two roof fields
-In `src/components/audit/StepRoof.tsx`, inside the Roof details section (when `showRoof`):
-- **Roof Slope (degrees)** → numeric input bound to existing `roof_slope_degrees` column.
-- **No. of Building Floors** → numeric input bound to existing `number_of_building_floors` column.
+A 4–6 page Word document walking external electricians through running an audit on installer.earthbond.co, illustrated with mobile-viewport screenshots of each key step.
 
-Add both to the `F` form type, the empty default, the load mapping, and the upsert payload. No DB migration needed — both columns already exist on `roof_site_info`.
+## What I need from you
 
-Placement: alongside the existing Material/Condition/Direction/Access grid (likely as a new 2-column row above "Usable roof area").
+To capture real screenshots of the authenticated flow (GPS, roof, appliances, photo upload, review/submit), I need to be signed in. Please reply with either:
+- The email of an existing test installer account (I'll request a magic link and you paste the link back), **or**
+- Confirmation that I should create a fresh test audit with a throwaway email and have you forward the magic link.
 
-### 2. StepAppliances — solar & backup totals
-In `src/components/audit/StepAppliances.tsx`, compute alongside the existing `totalKw` / `totalKwh`:
-- **Solar kWh** = sum of `calculated_daily_kwh` where `proposed_for_solar === "Yes"`.
-- **Backup Load (kW)** = sum of `calculated_total_connected_kw` where `outage_priority === "Critical"`.
-- **Backup Energy (kWh)** = sum of `calculated_daily_kwh` where `outage_priority === "Critical"`.
+Without auth I can only capture the public landing/login pages; the rest will be placeholder boxes.
 
-Render them in the existing summary card at the top of the step (extend the current 2-column total card into a compact 2-row layout showing all five metrics: Total connected, Daily energy, Solar kWh, Backup Load, Backup Energy). Pure presentation — no schema change.
+## Document outline (4–6 pages)
 
-Note: confirm the exact stored string values for `proposed_for_solar` ("Yes") and `outage_priority` ("Critical") match what `ApplianceCard` writes; use the same constants used in that card.
+**Page 1 — Cover & "Before you start"**
+- Title: Earthbond Installer — Site Audit Quick Guide
+- Audience, what an audit captures, what to have ready (phone, client on-site, access to roof/DB/generator)
+- The "I don't know" rule: ask client → choose "Client doesn't know" if offered → otherwise skip → if mandatory, get the answer before leaving
 
-### 3. CSV export — extend Audit summary
-In `src/lib/audit.functions.ts` `getAuditCsv`, add rows to the `summary` array:
-- Roof slope (degrees) → `r.roof_slope_degrees`
-- Number of building floors → `r.number_of_building_floors`
-- Solar kWh (proposed) → computed from `loads` filtered by `proposed_for_solar === "Yes"`
-- Backup load (kW) → computed from `loads` filtered by `outage_priority === "Critical"`
-- Backup energy (kWh) → same filter, daily kWh sum
+**Page 2 — Sign in & start an audit**
+- Open installer.earthbond.co on your phone
+- Enter email → "Continue with Google" OR magic-link sign-in
+- "Start New Audit" (electrician details prefilled from profile)
+- Screenshots: landing screen, sign-in, start screen
 
-These slot into the existing summary section (no new CSV section, no new file format).
+**Page 3 — Client, Location & Power (Steps 1–4)**
+- Step 1 Client/site contact: business name, type, client rep
+- Step 2 Location: address + **"Capture GPS"** button (allow location permission)
+- Step 3 Generator: presence, kVA, fuel, runtime
+- Step 4 Grid/PHCN/NEPA: availability, hours, average bill
+- Screenshots: each step on mobile
 
-### Files
-- `src/components/audit/StepRoof.tsx`
-- `src/components/audit/StepAppliances.tsx`
-- `src/lib/audit.functions.ts`
+**Page 4 — Roof & Appliances (Steps 5–6)**
+- Step 5 Roof: material, condition, slope (°), floors, usable area, distances, shading, access
+- Step 6 Appliances: add from library, edit qty/wattage/hours, see live totals (Connected kW, Daily kWh, Solar kWh, Backup kW/kWh)
+- **Bulk-add tip**: add "Light" once, set Quantity = 20 and Unit load = 18 W — totals scale automatically (no need to add 20 rows)
+- Critical = backup; Proposed for solar = yes — explain how those feed the summary
+- Screenshots: roof form, appliance card expanded, totals card
 
-No database migration required.
+**Page 5 — Photos, Draft & Submit (Steps 7–8)**
+- Step 7 Photos/videos: tap each tile to take or upload
+- **Mandatory before leaving site**:
+  - Front of building/house
+  - Roof (multiple angles)
+  - Proposed inverter / battery location
+  - Proposed panel locations (if not roof)
+  - DB / electrical panel(s)
+  - Appliances to be powered
+  - Generator and other power equipment (if present)
+- Saving a draft: progress auto-saves on every step; you can close the browser and resume from "View My Previous Audits"
+- Step 8 Review & Submit: scroll the summary, fix any red "missing" items, tap Submit
+- Screenshots: photo step, review screen, submit confirmation
+
+**Page 6 — Troubleshooting & "I don't know" cheatsheet**
+- GPS not working → enable location in browser settings, retry
+- Photo upload stuck → check signal, the app retries automatically
+- "Audit incomplete" → red items list shows what's missing
+- Decision tree for unknown answers (ask client → "Client doesn't know" option → skip → if mandatory, return with answer)
+- Support contact line (placeholder unless you give me one)
+
+## Technical details
+
+- Built with the `docx` skill (docx-js → Packer.toBuffer → /mnt/documents/earthbond-installer-guide.docx)
+- US Letter, 1" margins, Arial body, Heading 1/2 styles, bullet list config, ImageRun for screenshots (embedded PNGs)
+- Screenshots captured via `browser--navigate_to_sandbox` at 390×844 (iPhone) then `browser--screenshot`, saved to /tmp and embedded base64-free via `fs.readFileSync`
+- QA pass: convert DOCX → PDF via LibreOffice → `pdftoppm` → read each page image, fix any clipping/overflow, re-render
+
+## Out of scope
+
+- No code/UI changes to the app
+- No new in-app help route (DOCX only, as chosen)
+- Support contact, branding logo, and any company-specific phrasing — let me know if you want a specific support email/phone or logo embedded on the cover
