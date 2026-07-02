@@ -1,72 +1,99 @@
-# Installer User Guide — DOCX
+# Plan: Earthbond Site Audit App — Product Requirements Document (DOCX)
 
-A 4–6 page Word document walking external electricians through running an audit on installer.earthbond.co, illustrated with mobile-viewport screenshots of each key step.
+Deliver a single DOCX to `/mnt/documents/earthbond-audit-app-PRD.docx` that engineering can use to rebuild the current Lovable app on the base Earthbond platform.
 
-## What I need from you
+## Approach
 
-To capture real screenshots of the authenticated flow (GPS, roof, appliances, photo upload, review/submit), I need to be signed in. Please reply with either:
-- The email of an existing test installer account (I'll request a magic link and you paste the link back), **or**
-- Confirmation that I should create a fresh test audit with a throwaway email and have you forward the magic link.
+1. Walk the current codebase (routes, step components, server functions, admin views, DB schema via `security--get_table_schema`) to ground every requirement in what actually exists today.
+2. Generate the DOCX with `docx-js` (Arial, US Letter, proper H1/H2/H3, real bullet/number lists, tables for user story acceptance criteria).
+3. Convert to PDF images and QA every page before delivering.
 
-Without auth I can only capture the public landing/login pages; the rest will be placeholder boxes.
+## PRD Structure
 
-## Document outline (4–6 pages)
+**1. Overview**
+- Purpose: mobile-first field tool for solar installers to capture a standardized site audit (client, location, generator, grid, roof, appliances, photos) and submit it for admin review; admins triage, request clarifications, and export CSV data for downstream sizing/CRM.
+- Goals, non-goals, success metrics.
 
-**Page 1 — Cover & "Before you start"**
-- Title: Earthbond Installer — Site Audit Quick Guide
-- Audience, what an audit captures, what to have ready (phone, client on-site, access to roof/DB/generator)
-- The "I don't know" rule: ask client → choose "Client doesn't know" if offered → otherwise skip → if mandatory, get the answer before leaving
+**2. Users & Personas**
+- Installer / Field Electrician (primary)
+- Admin Reviewer (Earthbond ops)
+- (Future) CRM / Sizing Engineer consumer
 
-**Page 2 — Sign in & start an audit**
-- Open installer.earthbond.co on your phone
-- Enter email → "Continue with Google" OR magic-link sign-in
-- "Start New Audit" (electrician details prefilled from profile)
-- Screenshots: landing screen, sign-in, start screen
+**3. Key Screens & User Flows**
+- Installer: sign in (magic link) → My Audits → Create audit → 8-step wizard → Review & Submit → confirmation.
+- Admin: sign in → Admin dashboard (audit list w/ filters) → Audit detail → request clarification / change status → download Summary CSV + Appliance CSV.
+- Diagram-style ASCII flow for each.
 
-**Page 3 — Client, Location & Power (Steps 1–4)**
-- Step 1 Client/site contact: business name, type, client rep
-- Step 2 Location: address + **"Capture GPS"** button (allow location permission)
-- Step 3 Generator: presence, kVA, fuel, runtime
-- Step 4 Grid/PHCN/NEPA: availability, hours, average bill
-- Screenshots: each step on mobile
+**4. Cross-cutting Requirements**
+- Auth (Supabase magic link), roles via `user_roles` + `has_role`, RLS.
+- Autosave / draft buffer per step, offline-tolerant local restore.
+- Photo capture (inline camera + upload), storage bucket layout, media categories & conditional requirements.
+- GPS capture with missing-reason fallback.
+- Appliance load calculations (connected kW, daily kWh, solar/backup rollups).
+- Audit reference generation, status lifecycle (`draft → submitted → needs_clarification → …`).
+- Mobile-first UI, accessibility, error/empty states.
 
-**Page 4 — Roof & Appliances (Steps 5–6)**
-- Step 5 Roof: material, condition, slope (°), floors, usable area, distances, shading, access
-- Step 6 Appliances: add from library, edit qty/wattage/hours, see live totals (Connected kW, Daily kWh, Solar kWh, Backup kW/kWh)
-- **Bulk-add tip**: add "Light" once, set Quantity = 20 and Unit load = 18 W — totals scale automatically (no need to add 20 rows)
-- Critical = backup; Proposed for solar = yes — explain how those feed the summary
-- Screenshots: roof form, appliance card expanded, totals card
+**5. Open Discussion: Django vs CRM integration** (dedicated section)
+- Option A: Push to Django only (source of truth for sizing).
+- Option B: Push to Django + mirror summary to CRM on submit.
+- Option C: CRM-first with Django pulling on demand.
+- Tradeoffs table (latency, duplication, ownership, auth), decision-needed callout with questions for eng/product.
 
-**Page 5 — Photos, Draft & Submit (Steps 7–8)**
-- Step 7 Photos/videos: tap each tile to take or upload
-- **Mandatory before leaving site**:
-  - Front of building/house
-  - Roof (multiple angles)
-  - Proposed inverter / battery location
-  - Proposed panel locations (if not roof)
-  - DB / electrical panel(s)
-  - Appliances to be powered
-  - Generator and other power equipment (if present)
-- Saving a draft: progress auto-saves on every step; you can close the browser and resume from "View My Previous Audits"
-- Step 8 Review & Submit: scroll the summary, fix any red "missing" items, tap Submit
-- Screenshots: photo step, review screen, submit confirmation
+**6. Epics & User Stories** (hybrid granularity — story per step + sub-stories for complex fields, each with Gherkin AC)
 
-**Page 6 — Troubleshooting & "I don't know" cheatsheet**
-- GPS not working → enable location in browser settings, retry
-- Photo upload stuck → check signal, the app retries automatically
-- "Audit incomplete" → red items list shows what's missing
-- Decision tree for unknown answers (ask client → "Client doesn't know" option → skip → if mandatory, return with answer)
-- Support contact line (placeholder unless you give me one)
+- **Epic 1: Installer Authentication & Profile**
+  - Sign in with magic link, session persistence, first-time profile capture, sign out.
+- **Epic 2: Audit Lifecycle & Dashboard (Installer)**
+  - View My Audits list, resume draft, create new audit, see status badges.
+- **Epic 3: Audit Wizard — Shell**
+  - Step chrome, progress, autosave indicator, draft restore, navigation guards.
+- **Epic 4: Step 1 — Client & Site Contact**
+  - Story: capture client/business (required). Sub-stories: business type, client rep contact, notes, front-of-business photo.
+- **Epic 5: Step 2 — Location & GPS**
+  - Story: address + state. Sub-stories: GPS capture, GPS missing-reason fallback, landmark.
+- **Epic 6: Step 3 — Generator Information**
+  - Story: has-generator gate. Sub-stories: type/size/condition/location, runtime, fuel usage + unknown flags, monthly spend, generator + nameplate photos.
+- **Epic 7: Step 4 — Grid / PHCN / NEPA**
+  - Story: has-grid gate. Sub-stories: reliability, hours/day, meter type, monthly spend/kWh + unknown flags, additional power equipment (UPS/ATS/etc.) with conditional photo capture.
+- **Epic 8: Step 5 — Roof & Installation Area**
+  - Story: installation area selection. Sub-stories: roof material/condition/direction, safe access, usable area/slope/floors, distances, shading, follow-up flag, conditional photos (roof / ground mount / car park).
+- **Epic 9: Step 6 — Appliance / Load Capture**
+  - Story: add appliance. Sub-stories: appliance picker/library, quantity + unit load calc, hours/days usage, solar proposal flag, outage priority, notes, aggregate totals.
+- **Epic 10: Step 7 — Photos & Videos**
+  - Story: required media matrix (conditional on prior answers). Sub-stories: capture vs upload, per-category thumbnails, delete, DB board & inverter location required.
+- **Epic 11: Step 8 — Review & Submit**
+  - Story: completeness check, submit action, immutable-after-submit rules, confirmation.
+- **Epic 12: Admin Authentication & Access Control**
+  - Story: admin sign in, role check via `has_role('admin')`, redirect gating.
+- **Epic 13: Admin Dashboard & Review**
+  - Story: list submitted audits with filters/search. Sub-stories: audit detail view, media gallery, appliance table.
+- **Epic 14: Admin — Request Clarification & Status Changes**
+  - Story: move audit to `needs_clarification` with note; installer sees flag and can edit/resubmit.
+- **Epic 15: Data Export (CSV)**
+  - Story: download full audit CSV (summary + appliances). Sub-stories: summary-only CSV, filename convention, field mapping documented as an appendix table.
+- **Epic 16: Integrations — Django / CRM** (spec deferred pending decision above)
+  - Placeholder stories for submit-webhook, retry, payload schema.
 
-## Technical details
+Each user story uses this shape:
 
-- Built with the `docx` skill (docx-js → Packer.toBuffer → /mnt/documents/earthbond-installer-guide.docx)
-- US Letter, 1" margins, Arial body, Heading 1/2 styles, bullet list config, ImageRun for screenshots (embedded PNGs)
-- Screenshots captured via `browser--navigate_to_sandbox` at 390×844 (iPhone) then `browser--screenshot`, saved to /tmp and embedded base64-free via `fs.readFileSync`
-- QA pass: convert DOCX → PDF via LibreOffice → `pdftoppm` → read each page image, fix any clipping/overflow, re-render
+> **Story:** As an <actor>, I want <capability> so that <value>.
+> **Acceptance Criteria (Gherkin):**
+> - Given …, When …, Then …
+> - Given …, When …, Then …
 
-## Out of scope
+**7. Data Model Appendix**
+- Tables in use: `audits`, `generator_info`, `grid_info`, `roof_site_info`, `load_items`, `audit_media`, `electricians`, `user_roles`. Column-level list mapped from `audit-constants.ts` + schema.
+- CSV field mapping (summary + appliance) taken verbatim from `getAuditCsv`.
 
-- No code/UI changes to the app
-- No new in-app help route (DOCX only, as chosen)
-- Support contact, branding logo, and any company-specific phrasing — let me know if you want a specific support email/phone or logo embedded on the cover
+**8. Open Questions for Product/Eng**
+- Django vs CRM (Section 5)
+- SLA on clarification cycle
+- Offline mode depth
+- Photo retention / storage limits
+- Multi-tenant / company-scoped admin?
+
+## Deliverable
+
+`<presentation-artifact path="earthbond-audit-app-PRD.docx" mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"></presentation-artifact>`
+
+Ready to build on approval.
