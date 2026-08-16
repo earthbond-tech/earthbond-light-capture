@@ -114,6 +114,10 @@ export const getAuditCsv = createServerFn({ method: "POST" })
     const solarKwh = loads
       .filter((i) => String(i.proposed_for_solar ?? "").toLowerCase() === "yes")
       .reduce((s, i) => s + (Number(i.calculated_daily_kwh) || 0), 0);
+    const largestLoadKw = loads.reduce(
+      (m, i) => Math.max(m, Number(i.calculated_unit_kw ?? i.calculated_total_connected_kw ?? 0) || 0),
+      0
+    );
     const backupKw = loads
       .filter((i) => String(i.outage_priority ?? "").toLowerCase() === "critical")
       .reduce((s, i) => s + (Number(i.calculated_total_connected_kw) || 0), 0);
@@ -183,6 +187,7 @@ export const getAuditCsv = createServerFn({ method: "POST" })
       ["Total connected (kW)", totalKw.toFixed(3)],
       ["Total daily (kWh)", totalKwh.toFixed(2)],
       ["Solar kWh (proposed)", solarKwh.toFixed(2)],
+      ["Single largest load (kW)", largestLoadKw.toFixed(3)],
       ["Backup load (kW)", backupKw.toFixed(3)],
       ["Backup energy (kWh)", backupKwh.toFixed(2)],
       ["Media count", media.length],

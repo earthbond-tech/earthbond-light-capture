@@ -36,9 +36,10 @@ export function StepAppliances({ auditId }: { auditId: string }) {
 
   const totalKw = items.reduce((s, i) => s + (i.calculated_total_connected_kw ?? 0), 0);
   const totalKwh = items.reduce((s, i) => s + (i.calculated_daily_kwh ?? 0), 0);
-  const solarKwh = items
-    .filter((i) => (i.proposed_for_solar ?? "").toLowerCase() === "yes")
-    .reduce((s, i) => s + (i.calculated_daily_kwh ?? 0), 0);
+  const largestLoadKw = items.reduce(
+    (m, i) => Math.max(m, Number(i.calculated_unit_kw ?? i.calculated_total_connected_kw ?? 0) || 0),
+    0
+  );
   const backupKw = items
     .filter((i) => (i.outage_priority ?? "").toLowerCase() === "critical")
     .reduce((s, i) => s + (i.calculated_total_connected_kw ?? 0), 0);
@@ -123,8 +124,8 @@ export function StepAppliances({ auditId }: { auditId: string }) {
         </div>
         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border/50">
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Solar kWh</p>
-            <p className="text-sm font-semibold">{solarKwh.toFixed(1)}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Largest load</p>
+            <p className="text-sm font-semibold">{largestLoadKw.toFixed(2)} kW</p>
           </div>
           <div>
             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Backup load</p>
