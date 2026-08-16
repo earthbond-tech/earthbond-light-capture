@@ -124,8 +124,8 @@ export function StepAppliances({ auditId }: { auditId: string }) {
         </div>
         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border/50">
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Solar kWh</p>
-            <p className="text-sm font-semibold">{solarKwh.toFixed(1)}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Largest load</p>
+            <p className="text-sm font-semibold">{largestLoadKw.toFixed(2)} kW</p>
           </div>
           <div>
             <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Backup load</p>
