@@ -36,9 +36,10 @@ export function StepAppliances({ auditId }: { auditId: string }) {
 
   const totalKw = items.reduce((s, i) => s + (i.calculated_total_connected_kw ?? 0), 0);
   const totalKwh = items.reduce((s, i) => s + (i.calculated_daily_kwh ?? 0), 0);
-  const solarKwh = items
-    .filter((i) => (i.proposed_for_solar ?? "").toLowerCase() === "yes")
-    .reduce((s, i) => s + (i.calculated_daily_kwh ?? 0), 0);
+  const largestLoadKw = items.reduce(
+    (m, i) => Math.max(m, Number(i.calculated_unit_kw ?? i.calculated_total_connected_kw ?? 0) || 0),
+    0
+  );
   const backupKw = items
     .filter((i) => (i.outage_priority ?? "").toLowerCase() === "critical")
     .reduce((s, i) => s + (i.calculated_total_connected_kw ?? 0), 0);
