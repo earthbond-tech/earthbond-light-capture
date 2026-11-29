@@ -1,7 +1,10 @@
 import type { Product } from "./utils";
 import { formatNgnPdf, itemName } from "./utils";
 
-export type OrderDetails = { name: string; company: string; phone: string; notes: string };
+export type OrderDetails = {
+  firstName: string; lastName: string; company: string; address: string; tin: string;
+  whatsapp: string; phone: string; email: string; notes: string;
+};
 
 const FONT_BASE = "https://cdn.jsdelivr.net/fontsource/fonts/roboto-condensed@latest/";
 const LOGO = "https://do6wuyfmofuoh.cloudfront.net/static/images/earthbond_long_logo.png";
@@ -73,16 +76,21 @@ export async function buildOrderPdf(lines: { product: Product; qty: number }[], 
   y += 8;
 
   const rows: [string, string][] = [
-    ["Name", details.name],
+    ["Name", `${details.firstName} ${details.lastName}`],
     ["Company", details.company],
+    ["Delivery address", details.address],
+    ["TIN", details.tin],
+    ["WhatsApp", details.whatsapp],
     ["Phone", details.phone],
+    ["Email", details.email],
   ];
   doc.setFontSize(10).setTextColor("#212529");
   for (const [label, val] of rows) {
     if (!val.trim()) continue;
     doc.setFont(font, "bold").text(`${label}:`, M, y);
-    doc.setFont(font, "normal").text(val.trim(), M + 20, y);
-    y += 5;
+    const wrapped = doc.splitTextToSize(val.trim(), W - 2 * M - 34) as string[];
+    doc.setFont(font, "normal").text(wrapped, M + 34, y);
+    y += 5 * wrapped.length;
   }
   if (rows.some(([, v]) => v.trim())) y += 2;
 

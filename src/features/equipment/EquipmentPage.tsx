@@ -30,7 +30,21 @@ function TypeIcon({ type }: { type: string }) {
 }
 
 type Order = Record<string, number>;
-const EMPTY_DETAILS: OrderDetails = { name: "", company: "", phone: "", notes: "" };
+const EMPTY_DETAILS: OrderDetails = { firstName: "", lastName: "", company: "", address: "", tin: "", whatsapp: "", phone: "", email: "", notes: "" };
+const DETAIL_FIELDS: { key: keyof OrderDetails; label: string; type: string }[] = [
+  { key: "firstName", label: "First name", type: "text" },
+  { key: "lastName", label: "Last name", type: "text" },
+  { key: "company", label: "Company", type: "text" },
+  { key: "address", label: "Delivery address", type: "textarea" },
+  { key: "tin", label: "TIN", type: "text" },
+  { key: "whatsapp", label: "WhatsApp", type: "tel" },
+  { key: "phone", label: "Phone", type: "tel" },
+  { key: "notes", label: "Notes", type: "textarea" },
+  { key: "email", label: "Email", type: "email" },
+];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const detailsComplete = (d: OrderDetails) =>
+  DETAIL_FIELDS.every((f) => (d[f.key] ?? "").trim() !== "") && EMAIL_RE.test(d.email.trim());
 const clampQty = (n: number) => Math.max(0, Math.min(9999, Math.floor(Number.isFinite(n) ? n : 0)));
 
 function Stepper({ product, qty, setQty }: { product: Product; qty: number; setQty: (id: string, q: number) => void }) {
@@ -103,7 +117,8 @@ export function EquipmentPage() {
           if (IDS.has(id) && n > 0) items[id] = n;
         }
         setOrder(items);
-        setDetails({ ...EMPTY_DETAILS, ...(parsed.details ?? {}) });
+        const saved = parsed.details ?? {};
+        setDetails(Object.fromEntries(Object.keys(EMPTY_DETAILS).map((k) => [k, typeof saved[k as keyof OrderDetails] === "string" ? saved[k as keyof OrderDetails] : ""])) as OrderDetails);
       }
     } catch { /* ignore */ }
     setLoaded(true);
@@ -226,22 +241,25 @@ export function EquipmentPage() {
         </div>
       )}
       <div className="eb-total" aria-live="polite"><span>Total</span><span>{formatNgn(total)}</span></div>
-      <details className="eb-details">
-        <summary>Add your details to the PDF (optional)</summary>
+      <details className="eb-details" open>
+        <summary>Your details (all required)</summary>
         <div className="eb-details-body">
-          {(["name", "company", "phone"] as const).map((k) => (
-            <div key={k}>
-              <label className="eb-label" htmlFor={`eb-${k}-${inSheet ? "s" : "d"}`}>{k[0]!.toUpperCase() + k.slice(1)}</label>
-              <input id={`eb-${k}-${inSheet ? "s" : "d"}`} className="eb-input" type={k === "phone" ? "tel" : "text"} value={details[k]} onChange={(e) => setDetails((d) => ({ ...d, [k]: e.target.value }))} />
-            </div>
-          ))}
-          <div>
-            <label className="eb-label" htmlFor={`eb-notes-${inSheet ? "s" : "d"}`}>Notes</label>
-            <textarea id={`eb-notes-${inSheet ? "s" : "d"}`} className="eb-input" placeholder="Site, delivery date, anything else" value={details.notes} onChange={(e) => setDetails((d) => ({ ...d, notes: e.target.value }))} />
-          </div>
+          {DETAIL_FIELDS.map((f) => {
+            const id = `eb-${f.key}-${inSheet ? "s" : "d"}`;
+            const onChange = (e: { target: { value: string } }) => setDetails((d) => ({ ...d, [f.key]: e.target.value }));
+            return (
+              <div key={f.key}>
+                <label className="eb-label" htmlFor={id}>{f.label} *</label>
+                {f.type === "textarea"
+                  ? <textarea id={id} className="eb-input" required placeholder={f.key === "notes" ? "Site, delivery date, anything else" : undefined} value={details[f.key]} onChange={onChange} />
+                  : <input id={id} className="eb-input" required type={f.type} value={details[f.key]} onChange={onChange} />}
+              </div>
+            );
+          })}
         </div>
       </details>
-      <button type="button" className="eb-btn eb-btn-primary" style={{ width: "100%" }} disabled={lines.length === 0 || busy} onClick={download}>
+      {lines.length > 0 && !detailsComplete(details) && <p className="eb-small">Fill in all your details (with a valid email) to download the PDF.</p>}
+      <button type="button" className="eb-btn eb-btn-primary" style={{ width: "100%" }} disabled={lines.length === 0 || busy || !detailsComplete(details)} onClick={download}>
         {busy ? "Preparing PDF…" : "Download order as PDF"}
       </button>
       <div aria-live="polite">{status && <div className={`eb-status ${status.ok ? "ok" : "err"}`}>{status.msg}</div>}</div>
