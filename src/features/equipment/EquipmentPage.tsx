@@ -5,6 +5,7 @@ import {
   compareRating, formatNgn, itemName, matchesSearch, sortProducts, makeOrderRef,
 } from "./utils";
 import type { OrderDetails } from "./pdf";
+import { notifyEquipmentOrder } from "@/lib/equipment-order.functions";
 
 const PRODUCTS = productsData as Product[];
 const ORIGINAL = new Map(PRODUCTS.map((p, i) => [p.id, i]));
@@ -179,8 +180,14 @@ export function EquipmentPage() {
     const ref = makeOrderRef();
     try {
       const { buildOrderPdf } = await import("./pdf");
-      await buildOrderPdf(lines, details, ref);
-      setStatus({ ok: true, msg: `Saved order ${ref}` });
+      const pdfBase64 = await buildOrderPdf(lines, details, ref);
+      const res = await notifyEquipmentOrder({ data: {
+        ref, pdfBase64, details, total,
+        lines: lines.map((l) => ({ name: itemName(l.product), qty: l.qty, amount: l.qty * l.product.priceNgn })),
+      } }).catch(() => ({ ok: false }));
+      setStatus(res.ok
+        ? { ok: true, msg: `Saved order ${ref} and sent it to Earthbond` }
+        : { ok: false, msg: `Saved order ${ref}, but we couldn't send it to Earthbond. Please send the PDF to installer@earthbond.co.` });
     } catch (e) {
       setStatus({ ok: false, msg: `Could not create the PDF. ${e instanceof Error ? e.message : ""}`.trim() });
     } finally {

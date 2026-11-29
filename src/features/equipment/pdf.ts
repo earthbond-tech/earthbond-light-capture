@@ -162,4 +162,5 @@ export async function buildOrderPdf(lines: { product: Product; qty: number }[], 
   }
 
   doc.save(`Earthbond order ${ref}.pdf`);
+  return doc.output("datauristring").split(",")[1] ?? "";
 }
