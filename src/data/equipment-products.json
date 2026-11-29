@@ -1,0 +1,3 @@
+[{"id":"p001","type":"Battery","brand":"Cworth Energy","model":"GCL12100C","rating":"1 kWh","description":"1kWh 12V lithium battery","priceNgn":203500},
+{"id":"p002","type":"Battery","brand":"Itel","model":"IPB-12100","rating":"1.28 kWh","description":"Battery (wall): IP21, Lithium, 12.8V, 100Ah, 1280WH, 4000 Cycles, Can be in series or parallel, Can be charged by AC, Bluetooth","priceNgn":231000},
+{"id":"p003","type":"Inverter","brand":"Deye","model":"","rating":"6 kW","description":"Example inverter with no model number","priceNgn":0}]

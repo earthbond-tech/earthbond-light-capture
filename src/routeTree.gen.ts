@@ -9,16 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as MyAuditsRouteImport } from './routes/my-audits'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EquipmentRouteImport } from './routes/equipment'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MyAuditsRouteImport } from './routes/my-audits'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAuditsIdRouteImport } from './routes/admin.audits.$id'
 import { Route as AuditIdStepStepRouteImport } from './routes/audit.$id.step.$step'
 
-const MyAuditsRoute = MyAuditsRouteImport.update({
-  id: '/my-audits',
-  path: '/my-audits',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EquipmentRoute = EquipmentRouteImport.update({
+  id: '/equipment',
+  path: '/equipment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -26,9 +32,9 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const MyAuditsRoute = MyAuditsRouteImport.update({
+  id: '/my-audits',
+  path: '/my-audits',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -49,6 +55,7 @@ const AuditIdStepStepRoute = AuditIdStepStepRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/equipment': typeof EquipmentRoute
   '/login': typeof LoginRoute
   '/my-audits': typeof MyAuditsRoute
   '/admin/': typeof AdminIndexRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/equipment': typeof EquipmentRoute
   '/login': typeof LoginRoute
   '/my-audits': typeof MyAuditsRoute
   '/admin': typeof AdminIndexRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/equipment': typeof EquipmentRoute
   '/login': typeof LoginRoute
   '/my-audits': typeof MyAuditsRoute
   '/admin/': typeof AdminIndexRoute
@@ -76,6 +85,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/equipment'
     | '/login'
     | '/my-audits'
     | '/admin/'
@@ -84,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/equipment'
     | '/login'
     | '/my-audits'
     | '/admin'
@@ -92,6 +103,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/equipment'
     | '/login'
     | '/my-audits'
     | '/admin/'
@@ -101,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EquipmentRoute: typeof EquipmentRoute
   LoginRoute: typeof LoginRoute
   MyAuditsRoute: typeof MyAuditsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -110,11 +123,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/my-audits': {
-      id: '/my-audits'
-      path: '/my-audits'
-      fullPath: '/my-audits'
-      preLoaderRoute: typeof MyAuditsRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/equipment': {
+      id: '/equipment'
+      path: '/equipment'
+      fullPath: '/equipment'
+      preLoaderRoute: typeof EquipmentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -124,11 +144,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/my-audits': {
+      id: '/my-audits'
+      path: '/my-audits'
+      fullPath: '/my-audits'
+      preLoaderRoute: typeof MyAuditsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -157,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EquipmentRoute: EquipmentRoute,
   LoginRoute: LoginRoute,
   MyAuditsRoute: MyAuditsRoute,
   AdminIndexRoute: AdminIndexRoute,
