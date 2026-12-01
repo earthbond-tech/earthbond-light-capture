@@ -30,6 +30,15 @@ describe("equipment sorting", () => {
 
 import { powerKw, meetsMinRating } from "./utils";
 describe("minimum rating", () => {
+  it("filters kWh ratings by minimum energy without converting power to energy", () => {
+    expect(meetsMinRating("16 kWh", "16", "kWh")).toBe(true);
+    expect(meetsMinRating("5 kWh", "10", "kWh")).toBe(false);
+    expect(meetsMinRating("5000 Wh", "5", "kWh")).toBe(true);
+    expect(meetsMinRating("16 kW", "1", "kWh")).toBe(false);
+    expect(meetsMinRating("5 kW / 10 kWh", "10", "kWh")).toBe(true);
+    expect(meetsMinRating("n/a", "1", "kWh")).toBe(false);
+    expect(meetsMinRating("16 kW", "", "kWh")).toBe(true);
+  });
   it("converts kVA ×0.8 and W ÷1000 to kW", () => {
     expect(powerKw("10 kVA")).toBeCloseTo(8);
     expect(powerKw("620 W")).toBeCloseTo(0.62);

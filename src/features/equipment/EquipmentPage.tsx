@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import productsData from "@/data/equipment-products.json";
 import {
   type Product, type SortKey, TYPE_ORDER, STORAGE_KEY,
-  meetsMinRating, type PowerUnit, formatNgn, itemName, matchesSearch, sortProducts, makeOrderRef,
+  meetsMinRating, type RatingUnit, formatNgn, itemName, matchesSearch, sortProducts, makeOrderRef,
 } from "./utils";
 import type { OrderDetails } from "./pdf";
 import { notifyEquipmentOrder } from "@/lib/equipment-order.functions";
@@ -97,7 +97,7 @@ export function EquipmentPage() {
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
   const [rating, setRating] = useState("");
-  const [unit, setUnit] = useState<PowerUnit>("kW");
+  const [unit, setUnit] = useState<RatingUnit>("kW");
   const [type, setType] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "recommended", dir: 1 });
   const [order, setOrder] = useState<Order>({});
@@ -325,10 +325,11 @@ export function EquipmentPage() {
               </select>
               <div className="eb-min-rating">
                 <input className="eb-input" type="number" inputMode="decimal" min="0" step="any" aria-label="Minimum rating" placeholder="Min. rating" value={rating} onChange={(e) => setRating(e.target.value)} />
-                <select className="eb-input" aria-label="Rating unit" value={unit} onChange={(e) => setUnit(e.target.value as PowerUnit)}>
+                <select className="eb-input" aria-label="Rating unit" value={unit} onChange={(e) => setUnit(e.target.value as RatingUnit)}>
                   <option value="kW">kW</option>
                   <option value="kVA">kVA</option>
                   <option value="W">W</option>
+                  <option value="kWh">kWh</option>
                 </select>
               </div>
             </div>
