@@ -56,6 +56,10 @@
 .eb-filter-row .eb-search { flex:1 1 280px; }
 .eb-filter-row select { flex:0 1 220px; }
 @media (max-width:575.98px){ .eb-filter-row select { flex:1 1 100%; } }
+.eb-equipment .eb-min-rating { display:flex; gap:8px; flex:0 1 240px; }
+.eb-equipment .eb-min-rating input { flex:1 1 auto; min-width:0; }
+.eb-equipment .eb-filter-row .eb-min-rating select { flex:0 0 84px; }
+@media (max-width:575.98px){ .eb-equipment .eb-min-rating { flex:1 1 100%; } }
 .eb-chips { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .eb-input { background:var(--eb-field-bg); color:var(--eb-ink); border:1px solid var(--eb-border-input); border-radius:8px; padding:12px; height:48px; font-size:16px; line-height:24px; width:100%; min-width:0; }
 .eb-input::placeholder { color:var(--eb-muted); }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import productsData from "@/data/equipment-products.json";
 import {
   type Product, type SortKey, TYPE_ORDER, STORAGE_KEY,
-  compareRating, formatNgn, itemName, matchesSearch, sortProducts, makeOrderRef,
+  meetsMinRating, type PowerUnit, formatNgn, itemName, matchesSearch, sortProducts, makeOrderRef,
 } from "./utils";
 import type { OrderDetails } from "./pdf";
 import { notifyEquipmentOrder } from "@/lib/equipment-order.functions";
@@ -97,6 +97,7 @@ export function EquipmentPage() {
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
   const [rating, setRating] = useState("");
+  const [unit, setUnit] = useState<PowerUnit>("kW");
   const [type, setType] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "recommended", dir: 1 });
   const [order, setOrder] = useState<Order>({});
@@ -141,15 +142,14 @@ export function EquipmentPage() {
   };
 
   const brands = useMemo(() => [...new Set(PRODUCTS.map((p) => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })), []);
-  const ratings = useMemo(() => [...new Set(PRODUCTS.map((p) => p.rating).filter(Boolean))].sort(compareRating), []);
   const types = useMemo(() => {
     const present = [...new Set(PRODUCTS.map((p) => p.type))];
     return [...TYPE_ORDER.filter((t) => present.includes(t)), ...present.filter((t) => !TYPE_ORDER.includes(t))];
   }, []);
 
   const baseFiltered = useMemo(
-    () => PRODUCTS.filter((p) => (!brand || p.brand === brand) && (!rating || p.rating === rating) && matchesSearch(p, search)),
-    [search, brand, rating],
+    () => PRODUCTS.filter((p) => (!brand || p.brand === brand) && meetsMinRating(p.rating, rating, unit) && matchesSearch(p, search)),
+    [search, brand, rating, unit],
   );
   const typeCounts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -323,10 +323,14 @@ export function EquipmentPage() {
                 <option value="">All brands</option>
                 {brands.map((b) => <option key={b} value={b}>{b}</option>)}
               </select>
-              <select className="eb-input" aria-label="Rating" value={rating} onChange={(e) => setRating(e.target.value)}>
-                <option value="">All ratings</option>
-                {ratings.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
+              <div className="eb-min-rating">
+                <input className="eb-input" type="number" inputMode="decimal" min="0" step="any" aria-label="Minimum rating" placeholder="Min. rating" value={rating} onChange={(e) => setRating(e.target.value)} />
+                <select className="eb-input" aria-label="Rating unit" value={unit} onChange={(e) => setUnit(e.target.value as PowerUnit)}>
+                  <option value="kW">kW</option>
+                  <option value="kVA">kVA</option>
+                  <option value="W">W</option>
+                </select>
+              </div>
             </div>
             <div className="eb-chips" role="group" aria-label="Product type">
               <button type="button" className="eb-chip" aria-pressed={type === ""} onClick={() => setType("")}>

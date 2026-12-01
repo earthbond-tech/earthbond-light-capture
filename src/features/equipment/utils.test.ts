@@ -27,3 +27,20 @@ describe("equipment sorting", () => {
     expect(formatNgn(2310000)).toBe("₦2,310,000");
   });
 });
+
+import { powerKw, meetsMinRating } from "./utils";
+describe("minimum rating", () => {
+  it("converts kVA ×0.8 and W ÷1000 to kW", () => {
+    expect(powerKw("10 kVA")).toBeCloseTo(8);
+    expect(powerKw("620 W")).toBeCloseTo(0.62);
+    expect(powerKw("16 kWh")).toBeNull();
+  });
+  it("compares across units", () => {
+    expect(meetsMinRating("8 kW", "10", "kVA")).toBe(true);
+    expect(meetsMinRating("6 kVA", "5", "kW")).toBe(false);
+    expect(meetsMinRating("620 W", "0.6", "kW")).toBe(true);
+    expect(meetsMinRating("5 kW", "5000", "W")).toBe(true);
+    expect(meetsMinRating("16 kWh", "1", "kW")).toBe(false);
+    expect(meetsMinRating("16 kWh", "", "kW")).toBe(true);
+  });
+});

@@ -100,3 +100,33 @@ export function makeOrderRef(d = new Date()): string {
   for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
   return `EB-${ymd}-${s}`;
 }
+
+export type PowerUnit = "kW" | "kVA" | "W";
+
+/** Converts a value in kW, kVA or W to kW (kVA × 0.8, W ÷ 1000). */
+export function toKw(value: number, unit: PowerUnit): number {
+  if (unit === "kVA") return value * 0.8;
+  if (unit === "W") return value / 1000;
+  return value;
+}
+
+/** The product's power rating in kW, or null when it has only an energy (kWh/Wh) rating. */
+export function powerKw(rating: string): number | null {
+  const re = /(\d+(?:\.\d+)?)\s*(kwh|wh|kva|kw|w)\b/gi;
+  let best: number | null = null;
+  for (const m of (rating ?? "").matchAll(re)) {
+    const u = (m[2] ?? "").toLowerCase();
+    const v = parseFloat(m[1] ?? "0");
+    const kw = u === "kva" ? toKw(v, "kVA") : u === "kw" ? v : u === "w" ? toKw(v, "W") : null;
+    if (kw !== null) best = Math.max(best ?? 0, kw);
+  }
+  return best;
+}
+
+/** True when no minimum is set, or the product's power rating meets it after unit conversion. */
+export function meetsMinRating(rating: string, min: string, unit: PowerUnit): boolean {
+  const n = parseFloat(min);
+  if (!min.trim() || !Number.isFinite(n)) return true;
+  const kw = powerKw(rating);
+  return kw !== null && kw + 1e-9 >= toKw(n, unit);
+}
