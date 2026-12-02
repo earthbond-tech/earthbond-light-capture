@@ -17,7 +17,7 @@ function Row({ label, value }: { label: string; value: any }) {
 
 export function AuditDetailSections({ bundle }: { bundle: any }) {
   const { audit, generator, grid, roof, loads, media, reviews } = bundle;
-  const totalKw = loads.reduce((s, i: any) => s + (Number(i.calculated_total_connected_kw) || 0), 0);
+  const totalKw = loads.reduce((s: number, i: any) => s + (Number(i.calculated_total_connected_kw) || 0), 0);
   const allMedia = media as unknown as AdminMedia[];
   const cat = (c: string) => allMedia.filter((m) => m.media_category === c && (!m.load_item_id || !c.startsWith("appliance")));
   const forLoad = (id: string, c: string) => allMedia.filter((m) => m.load_item_id === id && m.media_category === c);
@@ -28,7 +28,7 @@ export function AuditDetailSections({ bundle }: { bundle: any }) {
   const roofCats = ["roof", "car_park", "ground_mount", "shading", "inverter_location", "cable_route"];
   const otherMedia = cat("other");
   const unlinkedAppliance = allMedia.filter((m) => m.media_category.startsWith("appliance") && !loads.some((l: any) => l.id === m.load_item_id));
-  const totalKwh = loads.reduce((s, i: any) => s + (Number(i.calculated_daily_kwh) || 0), 0);
+  const totalKwh = loads.reduce((s: number, i: any) => s + (Number(i.calculated_daily_kwh) || 0), 0);
 
   return (
         <Accordion type="multiple" defaultValue={["client", "loc", "gen", "grid", "roof", "appliances", "media", "reviews"]} className="space-y-2">
