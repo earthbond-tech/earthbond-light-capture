@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyAuditsRouteImport } from './routes/my-audits'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAuditsIdRouteImport } from './routes/admin.audits.$id'
+import { Route as SharedAuditsIdRouteImport } from './routes/shared.audits.$id'
 import { Route as AuditIdStepStepRouteImport } from './routes/audit.$id.step.$step'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,11 @@ const AdminAuditsIdRoute = AdminAuditsIdRouteImport.update({
   path: '/admin/audits/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SharedAuditsIdRoute = SharedAuditsIdRouteImport.update({
+  id: '/shared/audits/$id',
+  path: '/shared/audits/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuditIdStepStepRoute = AuditIdStepStepRouteImport.update({
   id: '/audit/$id/step/$step',
   path: '/audit/$id/step/$step',
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/my-audits': typeof MyAuditsRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/audits/$id': typeof AdminAuditsIdRoute
+  '/shared/audits/$id': typeof SharedAuditsIdRoute
   '/audit/$id/step/$step': typeof AuditIdStepStepRoute
 }
 export interface FileRoutesByTo {
@@ -69,6 +76,7 @@ export interface FileRoutesByTo {
   '/my-audits': typeof MyAuditsRoute
   '/admin': typeof AdminIndexRoute
   '/admin/audits/$id': typeof AdminAuditsIdRoute
+  '/shared/audits/$id': typeof SharedAuditsIdRoute
   '/audit/$id/step/$step': typeof AuditIdStepStepRoute
 }
 export interface FileRoutesById {
@@ -79,6 +87,7 @@ export interface FileRoutesById {
   '/my-audits': typeof MyAuditsRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/audits/$id': typeof AdminAuditsIdRoute
+  '/shared/audits/$id': typeof SharedAuditsIdRoute
   '/audit/$id/step/$step': typeof AuditIdStepStepRoute
 }
 export interface FileRouteTypes {
@@ -90,6 +99,7 @@ export interface FileRouteTypes {
     | '/my-audits'
     | '/admin/'
     | '/admin/audits/$id'
+    | '/shared/audits/$id'
     | '/audit/$id/step/$step'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -99,6 +109,7 @@ export interface FileRouteTypes {
     | '/my-audits'
     | '/admin'
     | '/admin/audits/$id'
+    | '/shared/audits/$id'
     | '/audit/$id/step/$step'
   id:
     | '__root__'
@@ -108,6 +119,7 @@ export interface FileRouteTypes {
     | '/my-audits'
     | '/admin/'
     | '/admin/audits/$id'
+    | '/shared/audits/$id'
     | '/audit/$id/step/$step'
   fileRoutesById: FileRoutesById
 }
@@ -118,6 +130,7 @@ export interface RootRouteChildren {
   MyAuditsRoute: typeof MyAuditsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminAuditsIdRoute: typeof AdminAuditsIdRoute
+  SharedAuditsIdRoute: typeof SharedAuditsIdRoute
   AuditIdStepStepRoute: typeof AuditIdStepStepRoute
 }
 
@@ -165,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuditsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shared/audits/$id': {
+      id: '/shared/audits/$id'
+      path: '/shared/audits/$id'
+      fullPath: '/shared/audits/$id'
+      preLoaderRoute: typeof SharedAuditsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/audit/$id/step/$step': {
       id: '/audit/$id/step/$step'
       path: '/audit/$id/step/$step'
@@ -182,6 +202,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyAuditsRoute: MyAuditsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminAuditsIdRoute: AdminAuditsIdRoute,
+  SharedAuditsIdRoute: SharedAuditsIdRoute,
   AuditIdStepStepRoute: AuditIdStepStepRoute,
 }
 export const routeTree = rootRouteImport
