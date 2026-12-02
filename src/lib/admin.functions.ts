@@ -114,7 +114,16 @@ export const getAuditForAdmin = createServerFn({ method: "POST" })
       grid: grRes.data,
       roof: rRes.data,
       loads: lRes.data ?? [],
-      media: mRes.data ?? [],
+      media: await Promise.all(
+        (mRes.data ?? []).map(async (m: any) => {
+          const name = String(m.file_path).split("/").pop() || "file";
+          const [v, d] = await Promise.all([
+            supabaseAdmin.storage.from("audit-media").createSignedUrl(m.file_path, 3600),
+            supabaseAdmin.storage.from("audit-media").createSignedUrl(m.file_path, 3600, { download: `${m.media_category}-${name}` }),
+          ]);
+          return { ...m, view_url: v.data?.signedUrl ?? null, download_url: d.data?.signedUrl ?? null };
+        }),
+      ),
       reviews: revRes.data ?? [],
       electrician,
     };
